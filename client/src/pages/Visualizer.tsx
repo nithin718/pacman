@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import { useMazes, useCreateMaze, useCreateRun } from "@/hooks/use-mazes";
 import { bfs, dfs, aStar, CELL, GridType, Point, PathResult } from "@/lib/pathfinding";
-import { Play, Pause, RotateCcw, Save, Download, Shuffle, Zap } from "lucide-react";
+import { Play, Pause, RotateCcw, Save, Download, Shuffle, Zap, Ghost } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
