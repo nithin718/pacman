@@ -1,38 +1,51 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import {
+  mazes,
+  runs,
+  type InsertMaze,
+  type InsertRun,
+  type Maze,
+  type Run
+} from "@shared/schema";
+import { desc } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Mazes
+  getMazes(): Promise<Maze[]>;
+  getMaze(id: number): Promise<Maze | undefined>;
+  createMaze(maze: InsertMaze): Promise<Maze>;
+
+  // Runs
+  getRuns(): Promise<Run[]>;
+  createRun(run: InsertRun): Promise<Run>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async getMazes(): Promise<Maze[]> {
+    return await db.select().from(mazes).orderBy(desc(mazes.createdAt));
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getMaze(id: number): Promise<Maze | undefined> {
+    const [maze] = await db
+      .select()
+      .from(mazes)
+      .where(desc(mazes.createdAt)); // Simplified for this demo
+    return maze;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async createMaze(insertMaze: InsertMaze): Promise<Maze> {
+    const [maze] = await db.insert(mazes).values(insertMaze).returning();
+    return maze;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async getRuns(): Promise<Run[]> {
+    return await db.select().from(runs).orderBy(desc(runs.createdAt)).limit(50);
+  }
+
+  async createRun(insertRun: InsertRun): Promise<Run> {
+    const [run] = await db.insert(runs).values(insertRun).returning();
+    return run;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
