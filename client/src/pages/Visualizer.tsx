@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Grid } from "@/components/Grid";
+import { cn } from "@/lib/utils";
 import { ArcadeCard } from "@/components/ArcadeCard";
 import { StatsDisplay } from "@/components/StatsDisplay";
 import { Button } from "@/components/ui/button";
