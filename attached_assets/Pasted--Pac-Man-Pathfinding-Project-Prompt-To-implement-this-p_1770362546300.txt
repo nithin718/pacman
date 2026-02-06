@@ -1,0 +1,45 @@
+# Pac-Man Pathfinding Project Prompt
+
+To implement this project on another device or platform, you can use the following detailed prompt. It specifies all the logic, algorithms, and visualization requirements.
+
+---
+
+**Prompt:**
+
+Create a Python terminal-based game similar to Pac-Man that demonstrates adaptive pathfinding in a dynamic maze.
+
+**Game requirements:**
+1.  **Grid System:**
+    - The maze is a grid with walls (`#`), paths (empty space), start (agent `C`), and exit (goal `X`).
+    - Use a default size of 20x10.
+2.  **Algorithms:**
+    - Implement BFS (Breadth-First Search).
+    - Implement DFS (Depth-First Search) with randomized neighbor selection.
+    - Implement A* Search using Manhattan distance as the heuristic.
+3.  **Real-time Features:**
+    - Allow switching between algorithms at runtime (e.g., using 'b' for BFS, 'd' for DFS, 'a' for A*).
+    - Dynamically add/remove obstacles (walls) every 3 steps while the agent is moving.
+    - **Adaptive Re-planning:** When the current path is blocked by a new wall, the agent must automatically recalculate a new path to the goal.
+4.  **Visualization (ANSI Colors):**
+    - Render the game state in the terminal using ANSI escape codes.
+    - **Walls:** Blue blocks/characters.
+    - **Path:** Green dots showing the intended route.
+    - **Agent:** Yellow 'C' (Pac-Man style).
+    - **Exit:** Red 'X'.
+5.  **Interface & Feedback:**
+    - No GUI, pure terminal output.
+    - Display the active algorithm name, nodes visited during the last search, and total steps taken.
+    - Print status messages (e.g., "Path blocked! Re-planning...") when appropriate.
+6.  **Code Structure:**
+    - Use a class-based approach (e.g., `PacmanGame` class).
+    - Ensure clean, modular code with comments explaining the pathfinding logic.
+    - Handle keyboard input in a non-blocking way to allow for smooth animation (using `termios` and `select` on Unix-like systems).
+
+---
+
+## Technical Implementation Guide:
+
+- **Language:** Python 3
+- **Libraries:** `sys`, `time`, `random`, `collections`, `heapq` (standard library only).
+- **Heuristic Function for A*:** `abs(a.x - b.x) + abs(a.y - b.y)`.
+- **Game Loop:** Handle input -> update environment -> re-plan if needed -> move agent -> render frame -> sleep (~0.3s).
