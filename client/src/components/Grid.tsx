@@ -44,11 +44,11 @@ export function Grid({ grid, path, visited, onCellClick, isRunning }: GridProps)
             borderColor = "border-blue-500";
             content = <div className="w-full h-full border-2 border-blue-400 opacity-60 shadow-[0_0_10px_blue]" />;
           } else if (cellValue === CELL.START) {
-            bgColor = "bg-yellow-900/20";
-            content = <motion.div layoutId="pacman" className="text-yellow-400 drop-shadow-[0_0_8px_yellow]"><CircleDot size={20} className="animate-spin-slow" /></motion.div>;
-          } else if (cellValue === CELL.END) {
             bgColor = "bg-red-900/20";
             content = <Ghost className="text-red-500 animate-bounce drop-shadow-[0_0_8px_red]" size={20} />;
+          } else if (cellValue === CELL.END) {
+            bgColor = "bg-yellow-900/20";
+            content = <motion.div layoutId="pacman" className="text-yellow-400 drop-shadow-[0_0_8px_yellow]"><CircleDot size={20} className="animate-spin-slow" /></motion.div>;
           } else if (pathCell) {
             bgColor = "bg-green-500/20";
             borderColor = "border-green-500/50";

@@ -385,8 +385,8 @@ export default function Visualizer() {
              isRunning={isRunning}
            />
            <div className="mt-6 flex gap-8 text-xs font-mono text-muted-foreground">
-              <div className="flex items-center gap-2"><div className="w-3 h-3 bg-yellow-400 rounded-full" /> AGENT</div>
-              <div className="flex items-center gap-2"><Ghost className="w-3 h-3 text-red-500" /> TARGET</div>
+              <div className="flex items-center gap-2"><Ghost className="w-3 h-3 text-red-500" /> AGENT</div>
+              <div className="flex items-center gap-2"><div className="w-3 h-3 bg-yellow-400 rounded-full" /> TARGET</div>
               <div className="flex items-center gap-2"><div className="w-3 h-3 border border-blue-500 bg-blue-900" /> WALL</div>
               <div className="flex items-center gap-2"><div className="w-3 h-3 bg-green-500 rounded-full" /> PATH</div>
            </div>
