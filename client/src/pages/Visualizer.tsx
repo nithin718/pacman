@@ -54,18 +54,20 @@ export default function Visualizer() {
 
   // Initialize Grid
   const resetGrid = useCallback((keepWalls = false) => {
-    const newGrid: GridType = [];
-    for (let y = 0; y < ROWS; y++) {
-      const row = [];
-      for (let x = 0; x < COLS; x++) {
-        if (x === startPos.x && y === startPos.y) row.push(CELL.START);
-        else if (x === endPos.x && y === endPos.y) row.push(CELL.END);
-        else if (keepWalls && grid[y]?.[x] === CELL.WALL) row.push(CELL.WALL);
-        else row.push(CELL.EMPTY);
+    setGrid(prevGrid => {
+      const newGrid: GridType = [];
+      for (let y = 0; y < ROWS; y++) {
+        const row = [];
+        for (let x = 0; x < COLS; x++) {
+          if (x === startPos.x && y === startPos.y) row.push(CELL.START);
+          else if (x === endPos.x && y === endPos.y) row.push(CELL.END);
+          else if (keepWalls && prevGrid[y]?.[x] === CELL.WALL) row.push(CELL.WALL);
+          else row.push(CELL.EMPTY);
+        }
+        newGrid.push(row);
       }
-      newGrid.push(row);
-    }
-    setGrid(newGrid);
+      return newGrid;
+    });
     setPath([]);
     setVisited([]);
     setStatus("READY");
@@ -73,7 +75,7 @@ export default function Visualizer() {
     setIsRunning(false);
     setIsPaused(false);
     if (intervalRef.current) clearInterval(intervalRef.current);
-  }, [startPos, endPos, grid]);
+  }, [startPos, endPos]);
 
   // Initial load
   useEffect(() => {

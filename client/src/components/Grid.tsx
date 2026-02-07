@@ -51,8 +51,21 @@ export function Grid({ grid, path, visited, onCellClick, isRunning }: GridProps)
             bgColor = "bg-red-900/20";
             content = <Ghost className="text-red-500 animate-bounce drop-shadow-[0_0_8px_red]" size={20} />;
           } else if (cellValue === CELL.END) {
-            bgColor = "bg-yellow-900/20";
-            content = <motion.div layoutId="pacman" className="text-yellow-400 drop-shadow-[0_0_8px_yellow]"><CircleDot size={20} className="animate-spin-slow" /></motion.div>;
+            bgColor = "bg-transparent";
+            content = (
+              <motion.div 
+                layoutId="pacman" 
+                className="relative w-full h-full flex items-center justify-center"
+              >
+                <div className="w-[80%] h-[80%] bg-yellow-400 rounded-full relative">
+                  <div className="absolute top-[20%] right-[20%] w-[15%] h-[15%] bg-black rounded-full z-10" />
+                  <div 
+                    className="absolute top-1/2 right-0 w-[50%] h-[40%] bg-black z-0 origin-right transform -translate-y-1/2"
+                    style={{ clipPath: 'polygon(100% 0, 0 50%, 100% 100%)' }}
+                  />
+                </div>
+              </motion.div>
+            );
           } else if (pathCell) {
             bgColor = "bg-green-500/20";
             borderColor = "border-green-500/50";
