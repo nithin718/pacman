@@ -22,6 +22,10 @@ export function Grid({ grid, path, visited, onCellClick, isRunning }: GridProps)
   const isPath = (x: number, y: number) => 
     path.some(p => p.x === x && p.y === y);
 
+  if (!grid || grid.length === 0 || !grid[0]) {
+    return <div className="text-white font-mono">INITIALIZING GRID...</div>;
+  }
+
   return (
     <div 
       className="grid gap-[2px] bg-gray-900/50 p-2 rounded border-4 border-double border-primary/30"
