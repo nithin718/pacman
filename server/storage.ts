@@ -1,50 +1,33 @@
-import { db } from "./db";
-import {
-  mazes,
-  runs,
-  type InsertMaze,
-  type InsertRun,
-  type Maze,
-  type Run
-} from "@shared/schema";
-import { desc } from "drizzle-orm";
+import { getAllMazes, getMazeById, insertMaze, getAllRuns, insertRun } from "./db";
+import type { InsertMaze, InsertRun, Maze, Run } from "@shared/schema";
 
 export interface IStorage {
-  // Mazes
   getMazes(): Promise<Maze[]>;
   getMaze(id: number): Promise<Maze | undefined>;
   createMaze(maze: InsertMaze): Promise<Maze>;
-
-  // Runs
   getRuns(): Promise<Run[]>;
   createRun(run: InsertRun): Promise<Run>;
 }
 
 export class DatabaseStorage implements IStorage {
   async getMazes(): Promise<Maze[]> {
-    return await db.select().from(mazes).orderBy(desc(mazes.createdAt));
+    return getAllMazes() as Maze[];
   }
 
   async getMaze(id: number): Promise<Maze | undefined> {
-    const [maze] = await db
-      .select()
-      .from(mazes)
-      .where(desc(mazes.createdAt)); // Simplified for this demo
-    return maze;
+    return getMazeById(id) as Maze | undefined;
   }
 
-  async createMaze(insertMaze: InsertMaze): Promise<Maze> {
-    const [maze] = await db.insert(mazes).values(insertMaze).returning();
-    return maze;
+  async createMaze(maze: InsertMaze): Promise<Maze> {
+    return insertMaze(maze) as Maze;
   }
 
   async getRuns(): Promise<Run[]> {
-    return await db.select().from(runs).orderBy(desc(runs.createdAt)).limit(50);
+    return getAllRuns() as Run[];
   }
 
-  async createRun(insertRun: InsertRun): Promise<Run> {
-    const [run] = await db.insert(runs).values(insertRun).returning();
-    return run;
+  async createRun(run: InsertRun): Promise<Run> {
+    return insertRun(run) as Run;
   }
 }
 

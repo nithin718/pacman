@@ -1,14 +1,75 @@
-import { drizzle } from "drizzle-orm/node-postgres";
-import pg from "pg";
-import * as schema from "@shared/schema";
+// FILE-BASED LOCAL STORAGE — replaces the fake DB stub
+// Saves all mazes to `mazes.json` in the project root so they persist across restarts.
 
-const { Pool } = pg;
+import * as fs from "fs";
+import * as path from "path";
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
+const DATA_FILE = path.resolve(process.cwd(), "mazes.json");
+
+interface StoredData {
+  mazes: any[];
+  runs:  any[];
+}
+
+function loadData(): StoredData {
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const raw = fs.readFileSync(DATA_FILE, "utf-8");
+      return JSON.parse(raw);
+    }
+  } catch { /* ignore parse errors, start fresh */ }
+  return { mazes: [], runs: [] };
+}
+
+function saveData(data: StoredData): void {
+  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf-8");
+}
+
+function nextId(records: any[]): number {
+  return records.length > 0 ? Math.max(...records.map(r => r.id)) + 1 : 1;
+}
+
+// ── Maze helpers ───────────────────────────────────────────────────────────────
+
+export function getAllMazes(): any[] {
+  return loadData().mazes.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle(pool, { schema });
+export function getMazeById(id: number): any | undefined {
+  return loadData().mazes.find(m => m.id === id);
+}
+
+export function insertMaze(maze: { name: string; gridData: any }): any {
+  const data = loadData();
+  const record = { id: nextId(data.mazes), ...maze, createdAt: new Date().toISOString() };
+  data.mazes.push(record);
+  saveData(data);
+  return record;
+}
+
+// ── Run helpers ────────────────────────────────────────────────────────────────
+
+export function getAllRuns(): any[] {
+  const data = loadData();
+  return data.runs
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 50);
+}
+
+export function insertRun(run: {
+  algorithm: string;
+  stepsTaken: number;
+  nodesVisited: number;
+  executionTimeMs: number;
+  success: boolean;
+}): any {
+  const data = loadData();
+  const record = { id: nextId(data.runs), ...run, createdAt: new Date().toISOString() };
+  data.runs.push(record);
+  // Keep only the last 200 runs on disk to avoid unbounded growth
+  if (data.runs.length > 200) data.runs = data.runs.slice(-200);
+  saveData(data);
+  return record;
+}
