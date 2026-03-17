@@ -4,25 +4,69 @@
 import * as fs from "fs";
 import * as path from "path";
 
-const DATA_FILE = path.resolve(process.cwd(), "mazes.json");
+const DATA_FILE = fs.existsSync(path.resolve(process.cwd(), "mazes.json")) 
+  ? path.resolve(process.cwd(), "mazes.json")
+  : path.resolve(__dirname, "..", "mazes.json");
 
 interface StoredData {
   mazes: any[];
   runs:  any[];
 }
 
+const CLASSIC_MAZES = [
+  {
+    id: 1,
+    name: "Classic Box",
+    gridData: [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+      [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+      [1,0,2,0,0,0,0,0,0,0,1,0,0,0,0,0,0,3,0,1],
+      [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ],
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 2,
+    name: "The Corridor",
+    gridData: [
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    ],
+    createdAt: new Date().toISOString()
+  }
+];
+
 function loadData(): StoredData {
   try {
     if (fs.existsSync(DATA_FILE)) {
       const raw = fs.readFileSync(DATA_FILE, "utf-8");
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      if (parsed.mazes && parsed.mazes.length > 0) return parsed;
     }
-  } catch { /* ignore parse errors, start fresh */ }
-  return { mazes: [], runs: [] };
+  } catch { /* ignore parse errors */ }
+  return { mazes: CLASSIC_MAZES, runs: [] };
 }
 
 function saveData(data: StoredData): void {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf-8");
+  try {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf-8");
+  } catch (err) {
+    console.warn("Failed to save data. This is expected on Vercel due to read-only filesystem.", err);
+  }
 }
 
 function nextId(records: any[]): number {

@@ -1,15 +1,51 @@
 import express from "express";
-import { registerRoutes } from "../server/routes";
+import { storage } from "../server/storage";
+import { api } from "../shared/routes";
+import { z } from "zod";
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Initialize routes synchronously or block until ready.
-// Vercel serverless functions handle async setups, but `registerRoutes`
-// returns a promise. We need to await it before exporting, or top-level await.
+// Maze API
+app.get(api.mazes.list.path, async (_req, res) => {
+  const mazes = await storage.getMazes();
+  res.json(mazes);
+});
 
-// Top level await is available in ES modules.
-await registerRoutes({} as any, app); // pass fake httpServer
+app.get(api.mazes.get.path, async (req, res) => {
+  const maze = await storage.getMaze(Number(req.params.id));
+  if (!maze) return res.status(404).json({ message: 'Maze not found' });
+  res.json(maze);
+});
+
+app.post(api.mazes.create.path, async (req, res) => {
+  try {
+    const input = api.mazes.create.input.parse(req.body);
+    const maze = await storage.createMaze(input);
+    res.status(201).json(maze);
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      return res.status(400).json({ message: err.errors[0].message });
+    }
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+// Runs API
+app.get(api.runs.list.path, async (_req, res) => {
+  const runs = await storage.getRuns();
+  res.json(runs);
+});
+
+app.post(api.runs.create.path, async (req, res) => {
+  try {
+    const input = api.runs.create.input.parse(req.body);
+    const run = await storage.createRun(input);
+    res.status(201).json(run);
+  } catch (err) {
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
 
 export default app;
