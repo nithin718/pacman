@@ -3197,5 +3197,15 @@
       "createdAt": "2026-03-14T18:33:29.069Z"
     }
   ],
-  "runs": []
+  "runs": [
+    {
+      "id": 1,
+      "algorithm": "BFS",
+      "stepsTaken": 22,
+      "nodesVisited": 303,
+      "executionTimeMs": 1,
+      "success": true,
+      "createdAt": "2026-04-02T20:21:10.604Z"
+    }
+  ]
 }

@@ -1,6 +1,80 @@
 Pacman Path Finder Full Codebase
 ======================================
 
+--- FILE: PROJECT_SUMMARY.md ---
+```
+# Pac-Finder: Technical Project Summary
+
+## 1. Vision
+A gamified pathfinding visualizer that uses Pac-Man mechanics to teach algorithm behavior.
+
+## 2. Key Technical Features
+- **Algorithm Sandbox**: Compare BFS, DFS, and A* on the same grid state.
+- **Frozen Snapshot Mechanism**: When "Visualize" is clicked, the positions of Pac-Man (Goal) and Ghosts (Start) are locked. Users can then swap algorithms to see how a different search pattern would have behaved from that exact moment.
+- **Dynamic Hazards**: Real-time obstacle spawning during gameplay to test pathfinding adaptability.
+- **CRT Aesthetics**: Retro arcade styling using CSS Grid, neon glow effects, and custom scanline overlays.
+
+## 3. Algorithm Details
+- **BFS**: Guarantees the shortest path. Explores in an expanding ring.
+- **DFS**: Fast but non-optimal. Dives deep into paths, often resulting in "snake-like" paths.
+- **A***: Optimized search using Manhattan Distance heuristic. Extremely efficient for point-to-point navigation.
+
+```
+
+--- FILE: .vercel/project.json ---
+```
+{"projectId":"prj_JqrgtUreJPcdYxwtRrN5edB5pDmI","orgId":"team_eiUcdyLCIOL44YxhgbmG2jpp","projectName":"pacman-path-finder"}
+```
+
+--- FILE: .vercel/README.txt ---
+```
+> Why do I have a folder named ".vercel" in my project?
+The ".vercel" folder is created when you link a directory to a Vercel project.
+
+> What does the "project.json" file contain?
+The "project.json" file contains:
+- The ID of the Vercel project that you linked ("projectId")
+- The ID of the user or team your Vercel project is owned by ("orgId")
+
+> Should I commit the ".vercel" folder?
+No, you should not share the ".vercel" folder with anyone.
+Upon creation, it will be automatically added to your ".gitignore" file.
+
+```
+
+--- FILE: testpf3.ts ---
+```
+import { bfs, dfs, aStar, GridType } from './client/src/lib/pathfinding.js';
+
+// 10x10 grid
+const grid: GridType = [
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 1, 1, 1, 1, 1, 0, 0, 0, 0],
+  [0, 1, 0, 0, 0, 1, 0, 0, 0, 0],
+  [0, 1, 0, 1, 0, 1, 0, 0, 0, 0],
+  [0, 1, 0, 1, 0, 1, 0, 0, 0, 0],
+  [0, 1, 0, 1, 1, 1, 0, 0, 0, 0],
+  [0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+];
+
+const start = { x: 2, y: 3 }; 
+const end = { x: 8, y: 8 };   
+
+console.log("Testing Maze Path:");
+const resBfs = bfs(grid, start, end);
+console.log("BFS Success:", resBfs.success, "Path:", resBfs.path, "Visited:", resBfs.visited.length);
+
+const resDfs = dfs(grid, start, end);
+console.log("DFS Success:", resDfs.success, "Path:", resDfs.path, "Visited:", resDfs.visited.length);
+
+const resAstar = aStar(grid, start, end);
+console.log("A* Success:", resAstar.success, "Path:", resAstar.path, "Visited:", resAstar.visited.length);
+
+```
+
 --- FILE: testpf2.ts ---
 ```
 import { bfs, dfs, aStar } from './client/src/lib/pathfinding.js';
@@ -24,6 +98,24 @@ console.log(dfs(grid, start, end));
 
 console.log("\nTesting A* (Blocked):");
 console.log(aStar(grid, start, end));
+
+```
+
+--- FILE: vercel.json ---
+```
+{
+  "outputDirectory": "dist/public",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.ts"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
 
 ```
 
@@ -287,53 +379,36 @@ export function serveStatic(app: Express) {
 
 --- FILE: server/storage.ts ---
 ```
-import { db } from "./db";
-import {
-  mazes,
-  runs,
-  type InsertMaze,
-  type InsertRun,
-  type Maze,
-  type Run
-} from "@shared/schema";
-import { desc } from "drizzle-orm";
+import { getAllMazes, getMazeById, insertMaze, getAllRuns, insertRun } from "./db";
+import type { InsertMaze, InsertRun, Maze, Run } from "@shared/schema";
 
 export interface IStorage {
-  // Mazes
   getMazes(): Promise<Maze[]>;
   getMaze(id: number): Promise<Maze | undefined>;
   createMaze(maze: InsertMaze): Promise<Maze>;
-
-  // Runs
   getRuns(): Promise<Run[]>;
   createRun(run: InsertRun): Promise<Run>;
 }
 
 export class DatabaseStorage implements IStorage {
   async getMazes(): Promise<Maze[]> {
-    return await db.select().from(mazes).orderBy(desc(mazes.createdAt));
+    return getAllMazes() as Maze[];
   }
 
   async getMaze(id: number): Promise<Maze | undefined> {
-    const [maze] = await db
-      .select()
-      .from(mazes)
-      .where(desc(mazes.createdAt)); // Simplified for this demo
-    return maze;
+    return getMazeById(id) as Maze | undefined;
   }
 
-  async createMaze(insertMaze: InsertMaze): Promise<Maze> {
-    const [maze] = await db.insert(mazes).values(insertMaze).returning();
-    return maze;
+  async createMaze(maze: InsertMaze): Promise<Maze> {
+    return insertMaze(maze) as Maze;
   }
 
   async getRuns(): Promise<Run[]> {
-    return await db.select().from(runs).orderBy(desc(runs.createdAt)).limit(50);
+    return getAllRuns() as Run[];
   }
 
-  async createRun(insertRun: InsertRun): Promise<Run> {
-    const [run] = await db.insert(runs).values(insertRun).returning();
-    return run;
+  async createRun(run: InsertRun): Promise<Run> {
+    return insertRun(run) as Run;
   }
 }
 
@@ -446,34 +521,87 @@ httpServer.listen(port, "127.0.0.1", () => {
 
 --- FILE: server/db.ts ---
 ```
-// ====== COMPLETE FAKE DB FOR LOCAL RUNNING ======
+// FILE-BASED LOCAL STORAGE — replaces the fake DB stub
+// Saves all mazes to `mazes.json` in the project root so they persist across restarts.
 
-export const db = {
-  select: () => ({
-    from: () => ({
-      orderBy: async () => {
-        // When the server asks for existing mazes, return empty list
-        return [];
-      },
-    }),
-  }),
+import * as fs from "fs";
+import * as path from "path";
 
-  insert: () => ({
-    values: () => ({
-      returning: async () => {
-        // When server "seeds" a maze, return a fake one
-        return [
-          {
-            id: "local-maze-1",
-            name: "Default Maze",
-            data: "{}",
-            createdAt: new Date(),
-          },
-        ];
-      },
-    }),
-  }),
-};
+const DATA_FILE = fs.existsSync(path.resolve(process.cwd(), "mazes.json")) 
+  ? path.resolve(process.cwd(), "mazes.json")
+  : path.resolve(__dirname, "..", "mazes.json");
+
+interface StoredData {
+  mazes: any[];
+  runs:  any[];
+}
+
+function loadData(): StoredData {
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const raw = fs.readFileSync(DATA_FILE, "utf-8");
+      return JSON.parse(raw);
+    }
+  } catch { /* ignore parse errors */ }
+  return { mazes: [], runs: [] };
+}
+
+function saveData(data: StoredData): void {
+  try {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf-8");
+  } catch (err) {
+    console.warn("Failed to save data. This is expected on Vercel due to read-only filesystem.", err);
+  }
+}
+
+function nextId(records: any[]): number {
+  return records.length > 0 ? Math.max(...records.map(r => r.id)) + 1 : 1;
+}
+
+// ── Maze helpers ───────────────────────────────────────────────────────────────
+
+export function getAllMazes(): any[] {
+  return loadData().mazes.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+}
+
+export function getMazeById(id: number): any | undefined {
+  return loadData().mazes.find(m => m.id === id);
+}
+
+export function insertMaze(maze: { name: string; gridData: any }): any {
+  const data = loadData();
+  const record = { id: nextId(data.mazes), ...maze, createdAt: new Date().toISOString() };
+  data.mazes.push(record);
+  saveData(data);
+  return record;
+}
+
+// ── Run helpers ────────────────────────────────────────────────────────────────
+
+export function getAllRuns(): any[] {
+  const data = loadData();
+  return data.runs
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 50);
+}
+
+export function insertRun(run: {
+  algorithm: string;
+  stepsTaken: number;
+  nodesVisited: number;
+  executionTimeMs: number;
+  success: boolean;
+}): any {
+  const data = loadData();
+  const record = { id: nextId(data.runs), ...run, createdAt: new Date().toISOString() };
+  data.runs.push(record);
+  // Keep only the last 200 runs on disk to avoid unbounded growth
+  if (data.runs.length > 200) data.runs = data.runs.slice(-200);
+  saveData(data);
+  return record;
+}
 
 ```
 
@@ -902,6 +1030,7 @@ server/public
 vite.config.ts.*
 *.tar.gz
 /generated/prisma
+.vercel
 
 ```
 
@@ -1023,6 +1152,3211 @@ vite.config.ts.*
 
 ```
 
+--- FILE: mazes.json ---
+```
+{
+  "mazes": [
+    {
+      "id": 1,
+      "name": "Classic Box",
+      "gridData": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "createdAt": "2026-03-14T17:53:17.343Z"
+    },
+    {
+      "id": 2,
+      "name": "The Corridor",
+      "gridData": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "createdAt": "2026-03-14T17:53:17.345Z"
+    },
+    {
+      "id": 3,
+      "name": "bruh",
+      "gridData": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "createdAt": "2026-03-14T17:54:32.647Z"
+    },
+    {
+      "id": 4,
+      "name": "The Spiral",
+      "gridData": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "createdAt": "2026-03-14T18:29:57.610Z"
+    },
+    {
+      "id": 5,
+      "name": "Pac-Man Arcade",
+      "gridData": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "createdAt": "2026-03-14T18:29:57.611Z"
+    },
+    {
+      "id": 6,
+      "name": "Checkerboard",
+      "gridData": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "createdAt": "2026-03-14T18:29:57.611Z"
+    },
+    {
+      "id": 7,
+      "name": "Double Chamber",
+      "gridData": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "createdAt": "2026-03-14T18:29:57.612Z"
+    },
+    {
+      "id": 8,
+      "name": "new",
+      "gridData": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "createdAt": "2026-03-14T18:33:29.069Z"
+    }
+  ],
+  "runs": []
+}
+```
+
 --- FILE: .env ---
 ```
 # Environment variables declared in this file are NOT automatically loaded by Prisma.
@@ -1037,6 +4371,70 @@ vite.config.ts.*
 # one found in a remote Prisma Postgres URL, does not contain any sensitive information.
 
 DATABASE_URL="prisma+postgres://localhost:51213/?api_key=eyJkYXRhYmFzZVVybCI6InBvc3RncmVzOi8vcG9zdGdyZXM6cG9zdGdyZXNAbG9jYWxob3N0OjUxMjE0L3RlbXBsYXRlMT9zc2xtb2RlPWRpc2FibGUmY29ubmVjdGlvbl9saW1pdD0xJmNvbm5lY3RfdGltZW91dD0wJm1heF9pZGxlX2Nvbm5lY3Rpb25fbGlmZXRpbWU9MCZwb29sX3RpbWVvdXQ9MCZzaW5nbGVfdXNlX2Nvbm5lY3Rpb25zPXRydWUmc29ja2V0X3RpbWVvdXQ9MCIsIm5hbWUiOiJkZWZhdWx0Iiwic2hhZG93RGF0YWJhc2VVcmwiOiJwb3N0Z3JlczovL3Bvc3RncmVzOnBvc3RncmVzQGxvY2FsaG9zdDo1MTIxNS90ZW1wbGF0ZTE_c3NsbW9kZT1kaXNhYmxlJmNvbm5lY3Rpb25fbGltaXQ9MSZjb25uZWN0X3RpbWVvdXQ9MCZtYXhfaWRsZV9jb25uZWN0aW9uX2xpZmV0aW1lPTAmcG9vbF90aW1lb3V0PTAmc2luZ2xlX3VzZV9jb25uZWN0aW9ucz10cnVlJnNvY2tldF90aW1lb3V0PTAifQ"
+```
+
+--- FILE: api/index.ts ---
+```
+import express from "express";
+import { getAllMazes, getMazeById, insertMaze, getAllRuns, insertRun } from "../server/db";
+import { api } from "../shared/routes";
+import { z } from "zod";
+
+const app = express();
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+
+// Maze API
+app.get(api.mazes.list.path, async (_req, res) => {
+  try {
+    const mazes = getAllMazes();
+    res.json(mazes);
+  } catch (err) {
+    res.status(500).json({ message: "Failed to load mazes" });
+  }
+});
+
+app.get(api.mazes.get.path, async (req, res) => {
+  const maze = getMazeById(Number(req.params.id));
+  if (!maze) return res.status(404).json({ message: 'Maze not found' });
+  res.json(maze);
+});
+
+app.post(api.mazes.create.path, async (req, res) => {
+  try {
+    const input = api.mazes.create.input.parse(req.body);
+    const maze = insertMaze(input);
+    res.status(201).json(maze);
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      return res.status(400).json({ message: err.errors[0].message });
+    }
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+// Runs API
+app.get(api.runs.list.path, async (_req, res) => {
+  const runs = getAllRuns();
+  res.json(runs);
+});
+
+app.post(api.runs.create.path, async (req, res) => {
+  try {
+    const input = api.runs.create.input.parse(req.body);
+    const run = insertRun({
+      ...input,
+      executionTimeMs: input.executionTimeMs ?? 0,
+      success: input.success ?? true,
+    });
+    res.status(201).json(run);
+  } catch (err) {
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+export default app;
+
 ```
 
 --- FILE: components.json ---
@@ -1192,6 +4590,46 @@ export default defineConfig({
 
 ```
 
+--- FILE: CHATGPT_PROMPTS.txt ---
+```
+# INSTRUCTIONS FOR YOUR PPT GENERATION IN CHATGPT
+
+Follow these steps with the attached 'pacman-path-finder-full-code.txt' file to create a professional presentation.
+
+---
+
+### PROMPT 1: CODEBASE ANALYSIS (Start here)
+"I am uploading my full codebase for a Pacman-themed pathfinding visualizer. Please analyze this code and acknowledge you understand the core logic, specifically focusing on the implementation of BFS, DFS, and A-Star algorithms as well as the 'Frozen Snapshot' comparison system."
+
+---
+
+### PROMPT 2: PPT STRUCTURE GENERATION
+"Based on the codebase analysis, create a 7-slide PowerPoint presentation outline. For each slide, provide:
+1. A Title.
+2. 3-4 Bullet points explaining the technical concept.
+3. A 'Speaker Note' that explains the logic for a live audience.
+
+Slides should cover:
+- Slide 1: Project Vision (Pac-Finder)
+- Slide 2: The Pathfinding Problem (Why do we need algorithms?)
+- Slide 3: BFS & DFS (Uninformed Search)
+- Slide 4: A-Star & Heuristics (Informed/Optimized Search)
+- Slide 5: The 'Frozen Snapshot' Feature (Comparing algorithms in real-time)
+- Slide 6: Visual Design & Arcade UX (Retro CRT aesthetics)
+- Slide 7: Conclusion & Future Scope"
+
+---
+
+### PROMPT 3: TECHNICAL DEEP DIVE (Optional but recommended)
+"Using the code in 'lib/pathfinding.ts', explain exactly how the A-Star priority queue differs from the BFS queue in terms of performance and result accuracy. Give me a simple explanation I can use on an 'Advanced Technical' slide."
+
+---
+
+### PROMPT 4: SCRIPT GENERATION
+"Generate a 5-minute presentation script based on these slides. Make it sound professional yet enthusiastic, like a developer explaining their passion project."
+
+```
+
 --- FILE: postcss.config.js ---
 ```
 export default {
@@ -1200,6 +4638,27 @@ export default {
     autoprefixer: {},
   },
 }
+
+```
+
+--- FILE: test-astar-tiebreaker.ts ---
+```
+import { aStar, GridType } from './client/src/lib/pathfinding.js';
+
+const grid: GridType = [];
+for (let y = 0; y < 10; y++) {
+  grid[y] = [];
+  for (let x = 0; x < 20; x++) {
+    grid[y][x] = 0; // all empty
+  }
+}
+
+const start = { x: 2, y: 2 };
+const end = { x: 18, y: 8 };
+
+const res = aStar(grid, start, end);
+console.log("Path:", res.path);
+console.log("Nodes Visited:", res.visited.length);
 
 ```
 
@@ -6424,60 +9883,156 @@ export function ArcadeCard({ children, title, className, borderColor = "primary"
 
 --- FILE: client/src/components/StatsDisplay.tsx ---
 ```
-import { Run } from "@shared/schema";
 import { ArcadeCard } from "./ArcadeCard";
-import { Trophy, Activity, Footprints, Clock } from "lucide-react";
+import { Trophy, Activity, Footprints, Clock, BookOpen, Cpu, BarChart3, Info } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface StatsDisplayProps {
-  currentRun: Partial<Run> | null;
+  currentRun: any;
+  history?: any[];
   status: string;
+  onSelectRun?: (entry: any) => void;
 }
 
-export function StatsDisplay({ currentRun, status }: StatsDisplayProps) {
+const ALGO_INFO: Record<string, { desc: string; time: string; space: string }> = {
+  "BFS": {
+    desc: "Explores equally in all directions. Spreads like a water wave.",
+    time: "O(V + E)",
+    space: "O(V)"
+  },
+  "DFS": {
+    desc: "Plunges as deep as possible before backtracking. Like a snake.",
+    time: "O(V + E)",
+    space: "O(V)"
+  },
+  "A*": {
+    desc: "Uses a heuristic (distance to goal) to aim directly at the target.",
+    time: "O(E)",
+    space: "O(V)"
+  }
+};
+
+export function StatsDisplay({ currentRun, history = [], status, onSelectRun }: StatsDisplayProps) {
+  const activeAlgo = currentRun?.algorithm || "BFS";
+  const info = ALGO_INFO[activeAlgo] || ALGO_INFO["BFS"];
+
   return (
-    <ArcadeCard title="SYSTEM MONITOR" borderColor="secondary" className="h-full">
-      <div className="space-y-4 font-mono text-sm">
-        <div className="flex items-center justify-between border-b border-border pb-2">
-          <span className="text-muted-foreground flex items-center gap-2">
+    <ArcadeCard title="SYSTEM MONITOR" borderColor="secondary" className="h-full flex flex-col">
+      <div className="space-y-4 font-mono text-sm flex-1 flex flex-col">
+        
+        {/* Top Status */}
+        <div className="flex items-center justify-between border-b border-border/50 pb-2">
+          <span className="text-muted-foreground flex items-center gap-2 text-xs">
             <Activity className="w-4 h-4" /> STATUS
           </span>
-          <span className={status === "PATH FOUND!" ? "text-primary animate-pulse" : "text-white"}>
+          <span className={cn(
+            "text-xs font-bold tracking-widest",
+            status.includes("VISUALIZING") ? "text-yellow-400 animate-pulse" : 
+            status.includes("READY") ? "text-blue-400" : 
+            status.includes("GAME OVER") ? "text-red-500" :
+            "text-green-400"
+          )}>
             {status}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-background/50 p-3 border border-border/50">
-            <div className="text-xs text-muted-foreground mb-1 flex items-center gap-2">
-              <Footprints className="w-3 h-3" /> STEPS
+        {/* Live Metrics */}
+        {(currentRun?.algorithm || status.includes("VISUALIZING")) ? (
+          <div className="space-y-2">
+            <div className="text-[10px] text-muted-foreground tracking-widest flex items-center justify-between">
+              <span>ACTIVE SCAN</span>
+              <span className="text-primary font-bold">{currentRun.algorithm}</span>
             </div>
-            <div className="text-2xl font-bold text-secondary">
-              {currentRun?.stepsTaken || 0}
+
+            {/* PATH NOT FOUND banner */}
+            {currentRun.algorithm && currentRun.success === false && (
+              <div className="flex items-center justify-center gap-2 py-2 px-3 rounded border border-red-500/60 bg-red-900/20 animate-pulse">
+                <span className="text-red-400 font-bold text-xs tracking-widest">⚠ PATH NOT FOUND</span>
+              </div>
+            )}
+            
+            <div className="grid grid-cols-2 gap-2">
+              <div className="bg-green-900/10 p-2 border border-green-500/30 rounded">
+                <div className="text-[10px] text-green-500/70 mb-1 flex justify-between">
+                  <span>PATH</span><Footprints className="w-3 h-3" />
+                </div>
+                <div className="text-xl font-bold text-green-400">
+                  {currentRun.stepsTaken || 0}
+                </div>
+              </div>
+
+              <div className="bg-cyan-900/10 p-2 border border-cyan-500/30 rounded">
+                <div className="text-[10px] text-cyan-500/70 mb-1 flex justify-between">
+                  <span>VISITED</span><Trophy className="w-3 h-3" />
+                </div>
+                <div className="text-xl font-bold text-cyan-400">
+                  {currentRun.nodesVisited || 0}
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-purple-900/10 p-2 border border-purple-500/30 rounded flex justify-between items-center">
+              <span className="text-[10px] text-purple-500/70 flex items-center gap-1">
+                <Clock className="w-3 h-3" /> COMPUTE TIME
+              </span>
+              <span className="text-sm font-bold text-purple-400">
+                {currentRun.executionTimeMs ? `${currentRun.executionTimeMs}ms` : '--'}
+              </span>
             </div>
           </div>
+        ) : (
+          <div className="py-4 text-center border border-dashed border-muted-foreground/30 rounded text-muted-foreground/50 text-xs">
+            AWAITING ALGORITHM INITIALIZATION...
+          </div>
+        )}
 
-          <div className="bg-background/50 p-3 border border-border/50">
-            <div className="text-xs text-muted-foreground mb-1 flex items-center gap-2">
-              <Trophy className="w-3 h-3" /> VISITED
+        {/* Info DB */}
+        <div className="pt-2 border-t border-border/50">
+          <div className="flex items-center gap-2 text-xs text-secondary mb-2">
+            <BookOpen className="w-4 h-4" /> INTEL: {activeAlgo}
+          </div>
+          <div className="text-[10px] text-muted-foreground leading-relaxed bg-black/40 p-2 rounded border border-white/5">
+            {info.desc}
+          </div>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            <div className="bg-black/40 p-2 rounded border border-white/5 flex flex-col items-center">
+              <span className="text-[9px] text-muted-foreground uppercase flex items-center gap-1"><Cpu className="w-3 h-3" /> Time</span>
+              <span className="text-xs text-yellow-400 mt-1">{info.time}</span>
             </div>
-            <div className="text-2xl font-bold text-accent">
-              {currentRun?.nodesVisited || 0}
+            <div className="bg-black/40 p-2 rounded border border-white/5 flex flex-col items-center">
+              <span className="text-[9px] text-muted-foreground uppercase flex items-center gap-1"><BarChart3 className="w-3 h-3" /> Space</span>
+              <span className="text-xs text-blue-400 mt-1">{info.space}</span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-2">
-          <span className="text-muted-foreground flex items-center gap-2">
-            <Clock className="w-4 h-4" /> TIME
-          </span>
-          <span className="text-primary font-bold">
-            {currentRun?.executionTimeMs ? `${currentRun.executionTimeMs}ms` : '--'}
-          </span>
-        </div>
-        
-        <div className="mt-4 p-2 bg-primary/10 border border-primary/20 text-center text-xs text-primary/80">
-          ALGORITHM: {currentRun?.algorithm || "WAITING..."}
-        </div>
+        {/* History Comparison */}
+        {history && history.length > 0 && (
+          <div className="pt-2 border-t border-border/50 flex-1">
+            <div className="flex items-center gap-2 text-xs text-primary mb-2">
+              <Info className="w-4 h-4" /> SESSION LOG <span className="text-muted-foreground font-normal ml-1 text-[9px]">(click to view)</span>
+            </div>
+            <div className="space-y-1.5 max-h-[148px] overflow-y-auto pr-1">
+              {history.map((run, i) => (
+                <button
+                  key={i}
+                  onClick={() => onSelectRun?.(run)}
+                  className={cn(
+                    "w-full text-[10px] flex justify-between items-center p-1.5 rounded border transition-all duration-150",
+                    i === 0
+                      ? "bg-primary/10 border-primary/30 text-white"
+                      : "bg-black/40 border-white/5 text-muted-foreground hover:bg-purple-900/30 hover:border-purple-400/50 hover:text-white cursor-pointer"
+                  )}
+                >
+                  <span className={cn("font-bold w-8 text-left", i === 0 ? "text-yellow-400" : "text-purple-400")}>{run.algorithm}</span>
+                  <span className="text-cyan-400/80">{run.nodesVisited} scanned</span>
+                  <span className="text-purple-400/80">{run.executionTimeMs}ms</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
       </div>
     </ArcadeCard>
   );
@@ -6499,14 +10054,48 @@ interface GridProps {
   isRunning: boolean;
   pacmanPos?: { x: number; y: number; dir: { x: number; y: number } };
   ghostsPos?: { x: number; y: number; color?: string; isScared?: boolean }[];
+  algorithm?: string;
 }
 
-export function Grid({ grid, path, visited, onCellClick, isRunning, pacmanPos, ghostsPos }: GridProps) {
-  const isVisited = (x: number, y: number) =>
-    visited.some(p => p.x === x && p.y === y);
+function getArrow(from: Point, to: Point): string {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (dx === 1 && dy === 0) return "→";
+  if (dx === -1 && dy === 0) return "←";
+  if (dx === 0 && dy === 1) return "↓";
+  if (dx === 0 && dy === -1) return "↑";
+  return "·";
+}
 
-  const isPath = (x: number, y: number) =>
-    path.some(p => p.x === x && p.y === y);
+function buildArrowMap(path: Point[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (let i = 0; i < path.length; i++) {
+    const cur = path[i];
+    if (i < path.length - 1) {
+      map.set(`${cur.x},${cur.y}`, getArrow(cur, path[i + 1]));
+    } else if (i > 0) {
+      map.set(`${cur.x},${cur.y}`, getArrow(path[i - 1], cur));
+    } else {
+      map.set(`${cur.x},${cur.y}`, "●");
+    }
+  }
+  return map;
+}
+
+// Search wave is always purple — final path is always yellow
+function getAlgoTheme(_algorithm?: string) {
+  return {
+    bg: "bg-purple-600/30",
+    border: "border-purple-400/50",
+    dotColor: "#a855f7",
+    glow: "0 0 6px #a855f7",
+  };
+}
+
+export function Grid({ grid, path, visited, onCellClick, isRunning, pacmanPos, ghostsPos, algorithm }: GridProps) {
+  const visitedSet = new Set(visited.map(p => `${p.x},${p.y}`));
+  const arrowMap = buildArrowMap(path);
+  const theme = getAlgoTheme(algorithm);
 
   if (!grid || grid.length === 0 || !grid[0]) {
     return <div className="text-white font-mono">INITIALIZING GRID...</div>;
@@ -6522,27 +10111,28 @@ export function Grid({ grid, path, visited, onCellClick, isRunning, pacmanPos, g
     >
       {grid.map((row, y) =>
         row.map((cellValue, x) => {
-          const visitedCell = isVisited(x, y);
-          const pathCell = isPath(x, y);
+          const key = `${x},${y}`;
+          const arrow = arrowMap.get(key);
+          const isPathCell = arrow !== undefined;
+          const isVisitedCell = visitedSet.has(key) && !isPathCell;
           const hasPacman = pacmanPos?.x === x && pacmanPos?.y === y;
           const ghostHere = ghostsPos?.find(g => g.x === x && g.y === y);
 
           let content = null;
           let bgColor = "bg-black";
           let borderColor = "border-gray-900";
+          let extraStyle: React.CSSProperties = {};
 
           if (cellValue === CELL.WALL) {
             bgColor = "bg-blue-900";
             borderColor = "border-blue-500";
-            content = <div className="w-full h-full border-2 border-blue-400 opacity-60 shadow-[0_0_10px_blue]" />;
+            content = <div className="w-full h-full border-2 border-blue-400 opacity-70 shadow-[0_0_10px_blue]" />;
           } else if (hasPacman) {
-            bgColor = "bg-transparent";
             let rotate = 0;
             if (pacmanPos!.dir.x === 1) rotate = 0;
             else if (pacmanPos!.dir.x === -1) rotate = 180;
             else if (pacmanPos!.dir.y === 1) rotate = 90;
             else if (pacmanPos!.dir.y === -1) rotate = 270;
-
             content = (
               <div
                 className="relative w-full h-full flex items-center justify-center z-20 transition-transform duration-100"
@@ -6558,7 +10148,6 @@ export function Grid({ grid, path, visited, onCellClick, isRunning, pacmanPos, g
               </div>
             );
           } else if (ghostHere) {
-            bgColor = "bg-transparent";
             content = (
               <div className="relative w-full h-full flex items-center justify-center z-10">
                 <Ghost
@@ -6571,28 +10160,45 @@ export function Grid({ grid, path, visited, onCellClick, isRunning, pacmanPos, g
                 />
               </div>
             );
-          } else if (pathCell) {
-            bgColor = "bg-green-500/20";
-            borderColor = "border-green-500/50";
-            content = <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_#22c55e] z-0" />;
+          } else if (isPathCell) {
+            // Final path — bright yellow glowing arrows
+            bgColor = "bg-yellow-500/20";
+            borderColor = "border-yellow-400/60";
+            content = (
+              <div
+                className="w-full h-full flex items-center justify-center font-bold leading-none select-none text-yellow-300"
+                style={{ fontSize: "clamp(5px, 1.1vw, 14px)", textShadow: "0 0 8px #facc15, 0 0 2px #facc15" }}
+              >
+                {arrow}
+              </div>
+            );
+          } else if (isVisitedCell) {
+            // Search wave — algorithm-specific color, solid filled with a dot in center
+            bgColor = theme.bg;
+            borderColor = theme.border;
+            content = (
+              <div
+                className="w-[40%] h-[40%] rounded-full z-0"
+                style={{ backgroundColor: theme.dotColor, boxShadow: theme.glow }}
+              />
+            );
           } else if (cellValue === CELL.PELLET) {
             content = <div className="w-[4px] h-[4px] bg-yellow-200/80 rounded-full shadow-[0_0_4px_white] z-0" />;
-          } else if (visitedCell) {
-            bgColor = "bg-transparent";
-            borderColor = "border-gray-900";
-            content = <div className="w-2 h-2 rounded-full bg-cyan-500/50 z-0 animate-pulse" />;
+          } else if (cellValue === CELL.EMPTY) {
+            bgColor = "bg-white/[0.04]";
           }
 
           return (
             <div
-              key={`${x}-${y}`}
-              onClick={() => !isRunning && onCellClick(x, y)}
+              key={key}
+              onClick={() => onCellClick(x, y)}
               className={cn(
-                "relative aspect-square border flex items-center justify-center cursor-pointer transition-colors duration-200",
+                "relative aspect-square border flex items-center justify-center cursor-pointer transition-colors duration-150",
                 bgColor,
                 borderColor,
-                cellValue === CELL.EMPTY && "hover:bg-white/5"
+                cellValue === CELL.EMPTY && !isPathCell && !isVisitedCell && "hover:bg-white/5"
               )}
+              style={extraStyle}
             >
               {content}
             </div>
@@ -6948,7 +10554,7 @@ export { useToast, toast }
 
 --- FILE: client/src/lib/pathfinding.ts ---
 ```
-// Pure pathfinding logic
+// Pure pathfinding logic - FIXED VERSION
 
 export type Point = { x: number; y: number };
 export type GridType = number[][];
@@ -6961,7 +10567,7 @@ export const CELL = {
   END: 3,
   VISITED: 4,
   PATH: 5,
-  PELLET: 6, // Added Pellet
+  PELLET: 6,
 };
 
 // Directions for movement (Up, Right, Down, Left)
@@ -7002,8 +10608,6 @@ class Queue<T> {
     if (this.headIndex < this.elements.length) {
       const item = this.elements[this.headIndex];
       this.headIndex++;
-      // Optional: compact array to prevent memory leak if needed, 
-      // but for grid size 20x10 it's negligible.
       return item;
     }
     return undefined;
@@ -7024,17 +10628,13 @@ class PriorityQueue<T> {
 
   dequeue(): T | undefined {
     if (this.elements.length === 0) return undefined;
-    const min = this.elements[0];
+    const min = this.elements[0].item;
     const end = this.elements.pop()!;
     if (this.elements.length > 0) {
       this.elements[0] = end;
       this.sinkDown(0);
     }
-    return min.item;
-  }
-
-  has(predicate: (item: T) => boolean): boolean {
-    return this.elements.some(e => predicate(e.item));
+    return min;
   }
 
   private bubbleUp(n: number) {
@@ -7058,29 +10658,27 @@ class PriorityQueue<T> {
     const length = this.elements.length;
     const element = this.elements[n];
     while (true) {
-      const leftChildN = 2 * n + 1;
-      const rightChildN = 2 * n + 2;
-      let leftChild, rightChild;
+      const leftN = 2 * n + 1;
+      const rightN = 2 * n + 2;
       let swap = null;
 
-      if (leftChildN < length) {
-        leftChild = this.elements[leftChildN];
-        if (
-          leftChild.priority < element.priority ||
-          (leftChild.priority === element.priority && leftChild.tieBreaker < element.tieBreaker)
-        ) {
-          swap = leftChildN;
-        }
+      if (
+        leftN < length &&
+        (this.elements[leftN].priority < element.priority ||
+          (this.elements[leftN].priority === element.priority &&
+            this.elements[leftN].tieBreaker < element.tieBreaker))
+      ) {
+        swap = leftN;
       }
 
-      if (rightChildN < length) {
-        rightChild = this.elements[rightChildN];
-        const compareTo = swap === null ? element : leftChild!;
+      if (rightN < length) {
+        const compareTo = swap === null ? element : this.elements[leftN];
         if (
-          rightChild.priority < compareTo.priority ||
-          (rightChild.priority === compareTo.priority && rightChild.tieBreaker < compareTo.tieBreaker)
+          this.elements[rightN].priority < compareTo.priority ||
+          (this.elements[rightN].priority === compareTo.priority &&
+            this.elements[rightN].tieBreaker < compareTo.tieBreaker)
         ) {
-          swap = rightChildN;
+          swap = rightN;
         }
       }
 
@@ -7094,6 +10692,7 @@ class PriorityQueue<T> {
 
 // --- ALGORITHMS ---
 
+// BFS: Guaranteed shortest path. Explores layer by layer.
 export function bfs(grid: GridType, start: Point, end: Point): PathResult {
   const visited: Point[] = [];
   const queue = new Queue<Point>();
@@ -7105,7 +10704,7 @@ export function bfs(grid: GridType, start: Point, end: Point): PathResult {
   const key = (p: Point) => `${p.x},${p.y}`;
 
   visitedSet.add(key(start));
-  cameFrom.set(key(start), null);
+  cameFrom.set(key(start), null); // start has no parent
 
   let success = false;
 
@@ -7123,18 +10722,18 @@ export function bfs(grid: GridType, start: Point, end: Point): PathResult {
       const k = key(next);
 
       if (isValid(next.x, next.y, grid) && !visitedSet.has(k)) {
-        queue.enqueue(next);
-        visitedSet.add(k);
+        visitedSet.add(k); // Mark visited immediately to prevent duplicate enqueues for symmetric ripple
         cameFrom.set(k, current);
+        queue.enqueue(next);
       }
     }
   }
 
-  // Reconstruct path
+  // Reconstruct path by tracing back from end → start
   const path: Point[] = [];
   if (success) {
     let current: Point | null | undefined = end;
-    while (current) {
+    while (current != null) {
       path.unshift(current);
       current = cameFrom.get(key(current));
     }
@@ -7143,30 +10742,29 @@ export function bfs(grid: GridType, start: Point, end: Point): PathResult {
   return { path, visited, success };
 }
 
+// DFS: Not guaranteed shortest path, but explores deep first.
 export function dfs(grid: GridType, start: Point, end: Point): PathResult {
   const visited: Point[] = [];
-  const stack: { current: Point; parent: Point | null }[] = [{ current: start, parent: null }];
-  const cameFrom = new Map<string, Point | null>();
   const visitedSet = new Set<string>();
+  const cameFrom = new Map<string, Point | null>();
 
   const key = (p: Point) => `${p.x},${p.y}`;
+
+  // Stack stores nodes to visit along with their parent
+  const stack: { current: Point; parent: Point | null }[] = [{ current: start, parent: null }];
 
   let success = false;
 
   while (stack.length > 0) {
     const { current, parent } = stack.pop()!;
+    const k = key(current);
 
-    if (visitedSet.has(key(current))) continue;
+    // Skip already visited nodes
+    if (visitedSet.has(k)) continue;
 
+    visitedSet.add(k);
     visited.push(current);
-    visitedSet.add(key(current));
-
-    if (parent) {
-      cameFrom.set(key(current), parent);
-    } else {
-      // This is the start node, its parent is null
-      cameFrom.set(key(current), null);
-    }
+    cameFrom.set(k, parent);
 
     if (current.x === end.x && current.y === end.y) {
       success = true;
@@ -7174,21 +10772,21 @@ export function dfs(grid: GridType, start: Point, end: Point): PathResult {
     }
 
     const reverseDirs = [...DIRECTIONS].reverse();
-
     for (const dir of reverseDirs) {
       const next = { x: current.x + dir.x, y: current.y + dir.y };
-      const k = key(next);
+      const nk = key(next);
 
-      if (isValid(next.x, next.y, grid) && !visitedSet.has(k)) {
+      if (isValid(next.x, next.y, grid) && !visitedSet.has(nk)) {
         stack.push({ current: next, parent: current });
       }
     }
   }
 
+  // Reconstruct path
   const path: Point[] = [];
   if (success) {
     let curr: Point | null | undefined = end;
-    while (curr) {
+    while (curr != null) {
       path.unshift(curr);
       curr = cameFrom.get(key(curr));
     }
@@ -7197,6 +10795,8 @@ export function dfs(grid: GridType, start: Point, end: Point): PathResult {
   return { path, visited, success };
 }
 
+// A*: Optimal pathfinding using heuristic (Manhattan distance).
+// Explores fewest nodes by prioritizing nodes closer to goal.
 export function aStar(grid: GridType, start: Point, end: Point): PathResult {
   const visited: Point[] = [];
   const openSet = new PriorityQueue<Point>();
@@ -7204,24 +10804,30 @@ export function aStar(grid: GridType, start: Point, end: Point): PathResult {
   const closedSet = new Set<string>();
 
   const gScore = new Map<string, number>();
-  const fScore = new Map<string, number>();
-
   const key = (p: Point) => `${p.x},${p.y}`;
-  const heuristic = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  // Heuristic: Euclidean distance (squared) aggressively prioritizes a straight line beam
+  const heuristic = (a: Point, b: Point) => {
+    const dx = a.x - b.x;
+    const dy = a.y - b.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  };
 
   gScore.set(key(start), 0);
   const startH = heuristic(start, end);
-  fScore.set(key(start), startH);
-
-  openSet.enqueue(start, startH, startH);
+  openSet.enqueue(start, startH, startH); // fScore = hScore, tieBreaker = hScore
+  cameFrom.set(key(start), null);
 
   let success = false;
 
   while (openSet.length > 0) {
     const current = openSet.dequeue()!;
+    const currentKey = key(current);
 
+    // Skip if already processed (stale entry from re-enqueue)
+    if (closedSet.has(currentKey)) continue;
+
+    closedSet.add(currentKey);
     visited.push(current);
-    closedSet.add(key(current));
 
     if (current.x === end.x && current.y === end.y) {
       success = true;
@@ -7234,26 +10840,27 @@ export function aStar(grid: GridType, start: Point, end: Point): PathResult {
 
       if (!isValid(next.x, next.y, grid) || closedSet.has(nextKey)) continue;
 
-      const tentativeG = (gScore.get(key(current)) ?? Infinity) + 1;
+      // g(next) = g(current) + 1 (uniform cost for grid movement)
+      const tentativeG = (gScore.get(currentKey) ?? Infinity) + 1;
 
       if (tentativeG < (gScore.get(nextKey) ?? Infinity)) {
+        // Found a better path to this neighbor
         cameFrom.set(nextKey, current);
         gScore.set(nextKey, tentativeG);
         const h = heuristic(next, end);
         const f = tentativeG + h;
-        fScore.set(nextKey, f);
 
-        if (!openSet.has(p => p.x === next.x && p.y === next.y)) {
-          openSet.enqueue(next, f, h);
-        }
+        // Tiebreaker: prioritize nodes strictly closer to goal (h) to create a focused 'beam'
+        openSet.enqueue(next, f, h);
       }
     }
   }
 
+  // Reconstruct path
   const path: Point[] = [];
   if (success) {
     let current: Point | null | undefined = end;
-    while (current) {
+    while (current != null) {
       path.unshift(current);
       current = cameFrom.get(key(current));
     }
@@ -7355,46 +10962,47 @@ import {
 } from "@/components/ui/select";
 import { useMazes, useCreateMaze, useCreateRun } from "@/hooks/use-mazes";
 import { bfs, dfs, aStar, CELL, GridType, Point, PathResult, DIRECTIONS, isValid } from "@/lib/pathfinding";
-import { Play, Pause, RotateCcw, Save, Download, Shuffle, Zap, Ghost, Eye } from "lucide-react";
+import { Play, RotateCcw, Save, Shuffle, Zap, Ghost, Eye, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
-// Constants
-const ROWS = 10;
-const COLS = 20;
-const DEFAULT_SPEED = 200; // ms per game tick
-const ANIMATION_SPEED = 50; // ms per pathfinding step
+const ROWS = 15;
+const COLS = 28;
+const DEFAULT_SPEED = 200;
+const ANIMATION_SPEED = 30;
 
 type Direction = { x: number; y: number };
 type Entity = { x: number; y: number; dir: Direction; nextDir?: Direction; color?: string };
-
-// --- PAGE COMPONENT ---
+type GameStateType = 'READY' | 'PLAYING' | 'GAME_OVER' | 'PATH_PAUSED';
 
 export default function Visualizer() {
-  // Game State
   const [grid, setGrid] = useState<GridType>([]);
   const [pacman, setPacman] = useState<Entity>({ x: 1, y: 1, dir: { x: 1, y: 0 }, nextDir: { x: 1, y: 0 } });
   const [ghosts, setGhosts] = useState<Entity[]>([{ x: COLS - 2, y: ROWS - 2, dir: { x: -1, y: 0 }, color: '#ef4444' }]);
   const [score, setScore] = useState(0);
-  const [gameState, setGameState] = useState<'READY' | 'PLAYING' | 'GAME_OVER' | 'PATH_PAUSED'>('READY');
-  const [speed, setSpeed] = useState(DEFAULT_SPEED);
+  const [gameState, setGameState] = useState<GameStateType>('READY');
   const [autoObstacles, setAutoObstacles] = useState(false);
 
-  // Pathfinding State
   const [algorithm, setAlgorithm] = useState("BFS");
   const [path, setPath] = useState<Point[]>([]);
   const [visited, setVisited] = useState<Point[]>([]);
-  const [runStats, setRunStats] = useState({ stepsTaken: 0, nodesVisited: 0, executionTimeMs: 0, algorithm: "" });
+  const [runStats, setRunStats] = useState({ stepsTaken: 0, nodesVisited: 0, executionTimeMs: "0", algorithm: "", success: true });
+  const [runHistory, setRunHistory] = useState<any[]>([]);
 
   const [mazeName, setMazeName] = useState("");
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
+  const [animationSpeed, setAnimationSpeed] = useState(ANIMATION_SPEED);
+  const [hazardSpeed, setHazardSpeed] = useState(2000);
 
-  // Queries & Mutations
+  // Frozen snapshot of positions at the moment VISUALIZE is clicked (prevents ghost movement between runs)
+  const [frozenPacman, setFrozenPacman] = useState<Entity | null>(null);
+  const [frozenGhosts, setFrozenGhosts] = useState<Entity[] | null>(null);
+  const [frozenGrid, setFrozenGrid] = useState<GridType | null>(null);
+
   const { data: savedMazes } = useMazes();
   const createMaze = useCreateMaze();
   const createRun = useCreateRun();
 
-  // Refs
   const pacmanRef = useRef(pacman);
   const ghostsRef = useRef(ghosts);
   const gridRef = useRef(grid);
@@ -7402,21 +11010,18 @@ export default function Visualizer() {
   const scoreRef = useRef(score);
 
   const pathIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const visitedQueue = useRef<Point[]>([]);
-  const pathQueue = useRef<Point[]>([]);
+  const visitedQueueRef = useRef<Point[]>([]);
+  const pathQueueRef = useRef<Point[]>([]);
 
-  // Update refs to match state for use in intervals/callbacks without dependencies
   useEffect(() => { pacmanRef.current = pacman; }, [pacman]);
   useEffect(() => { ghostsRef.current = ghosts; }, [ghosts]);
   useEffect(() => { gridRef.current = grid; }, [grid]);
   useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
   useEffect(() => { scoreRef.current = score; }, [score]);
 
-  // Handle Keyboard Inputs
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (gameStateRef.current !== 'PLAYING') return;
-
       let newDir: Direction | null = null;
       switch (e.key) {
         case 'ArrowUp': newDir = { x: 0, y: -1 }; break;
@@ -7424,19 +11029,20 @@ export default function Visualizer() {
         case 'ArrowLeft': newDir = { x: -1, y: 0 }; break;
         case 'ArrowRight': newDir = { x: 1, y: 0 }; break;
       }
-
       if (newDir) {
         e.preventDefault();
         setPacman(prev => ({ ...prev, nextDir: newDir as Direction }));
       }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Initialize/Reset Game
   const resetGame = useCallback((keepWalls = false) => {
+    if (pathIntervalRef.current) {
+      clearInterval(pathIntervalRef.current);
+      pathIntervalRef.current = null;
+    }
     setGrid(prevGrid => {
       const newGrid: GridType = [];
       for (let y = 0; y < ROWS; y++) {
@@ -7445,200 +11051,222 @@ export default function Visualizer() {
           if (keepWalls && prevGrid[y]?.[x] === CELL.WALL) {
             row.push(CELL.WALL);
           } else {
-            row.push(CELL.PELLET); // Fill with pellets
+            row.push(CELL.PELLET);
           }
         }
         newGrid.push(row);
       }
-      // Clear spawn points
       newGrid[1][1] = CELL.EMPTY;
       newGrid[ROWS - 2][COLS - 2] = CELL.EMPTY;
       return newGrid;
     });
-
     setPacman({ x: 1, y: 1, dir: { x: 1, y: 0 }, nextDir: { x: 1, y: 0 } });
     setGhosts([{ x: COLS - 2, y: ROWS - 2, dir: { x: -1, y: 0 }, color: '#ef4444' }]);
     setScore(0);
     setGameState('READY');
     setPath([]);
     setVisited([]);
-    setRunStats({ stepsTaken: 0, nodesVisited: 0, executionTimeMs: 0, algorithm: "" });
-    if (pathIntervalRef.current) clearInterval(pathIntervalRef.current);
+    setRunStats({ stepsTaken: 0, nodesVisited: 0, executionTimeMs: "0", algorithm: "", success: true });
+    setRunHistory([]);
+    setFrozenPacman(null);
+    setFrozenGhosts(null);
+    setFrozenGrid(null);
+    visitedQueueRef.current = [];
+    pathQueueRef.current = [];
   }, []);
 
-  // Initial load
   useEffect(() => {
     if (grid.length === 0) resetGame();
   }, [resetGame, grid.length]);
 
-  // Handle building walls by clicking
   const handleCellClick = (x: number, y: number) => {
-    if (gameState === 'PATH_PAUSED' || gameState === 'GAME_OVER') return;
-    if ((x === pacman.x && y === pacman.y) || ghosts.some(g => g.x === x && g.y === y)) return;
+    // Allow wall placement in READY and PATH_PAUSED modes
+    if (gameState === 'PLAYING' || gameState === 'GAME_OVER') return;
+    const activePacman = frozenPacman ?? pacman;
+    const activeGhosts = frozenGhosts ?? ghosts;
+    if (activePacman.x === x && activePacman.y === y) return;
+    if (activeGhosts.some(g => g.x === x && g.y === y)) return;
 
-    const newGrid = [...grid.map(row => [...row])];
-    newGrid[y][x] = newGrid[y][x] === CELL.WALL ? CELL.PELLET : CELL.WALL;
-    setGrid(newGrid);
+    // When in PATH_PAUSED, edit the frozen grid
+    if (gameState === 'PATH_PAUSED' && frozenGrid) {
+      const newGrid = frozenGrid.map(row => [...row]);
+      newGrid[y][x] = newGrid[y][x] === CELL.WALL ? CELL.PELLET : CELL.WALL;
+      setFrozenGrid(newGrid);
+      setGrid(newGrid);
+    } else {
+      const newGrid = grid.map(row => [...row]);
+      newGrid[y][x] = newGrid[y][x] === CELL.WALL ? CELL.PELLET : CELL.WALL;
+      setGrid(newGrid);
+    }
   };
 
-  // Game Loop
+  // Game loop
   useEffect(() => {
     const tick = () => {
       if (gameStateRef.current !== 'PLAYING') return;
 
-      const currentGrid = [...gridRef.current.map(row => [...row])];
-      let p = { ...pacmanRef.current };
-      let gs = [...ghostsRef.current.map(g => ({ ...g }))];
-      let currentScore = scoreRef.current; // Use Ref!
+      const currentGrid = gridRef.current.map(row => [...row]);
+      const p = { ...pacmanRef.current };
+      const gs = ghostsRef.current.map(g => ({ ...g }));
 
-      // ---- Move Pacman (Grid Aligned) ----
-      let tryNextX = p.x + p.nextDir!.x;
-      let tryNextY = p.y + p.nextDir!.y;
+      const tryNextX = p.x + p.nextDir!.x;
+      const tryNextY = p.y + p.nextDir!.y;
+      if (isValid(tryNextX, tryNextY, currentGrid)) p.dir = p.nextDir!;
 
-      if (isValid(tryNextX, tryNextY, currentGrid)) {
-        p.dir = p.nextDir!;
-      }
-
-      let nextX = p.x + p.dir.x;
-      let nextY = p.y + p.dir.y;
-
+      const nextX = p.x + p.dir.x;
+      const nextY = p.y + p.dir.y;
       if (isValid(nextX, nextY, currentGrid)) {
         p.x = nextX;
         p.y = nextY;
       }
 
-      // Eat pellet
+      let newScore = scoreRef.current;
       if (currentGrid[p.y][p.x] === CELL.PELLET) {
         currentGrid[p.y][p.x] = CELL.EMPTY;
-        currentScore += 10;
-        setScore(currentScore);
+        newScore += 10;
+        setScore(newScore);
+        scoreRef.current = newScore;
         setGrid(currentGrid);
       }
       setPacman(p);
 
-      // ---- Move Ghosts ----
-      gs = gs.map(ghost => {
-        let possibleDirs = DIRECTIONS.filter(d => isValid(ghost.x + d.x, ghost.y + d.y, currentGrid));
+      const updatedGhosts = gs.map(ghost => {
+        let possibleDirs = DIRECTIONS.filter(d =>
+          isValid(ghost.x + d.x, ghost.y + d.y, currentGrid)
+        );
+        const forwardDirs = possibleDirs.filter(
+          d => !(d.x === -ghost.dir.x && d.y === -ghost.dir.y)
+        );
+        if (forwardDirs.length > 0) possibleDirs = forwardDirs;
+        if (possibleDirs.length === 0) return ghost;
 
-        const notBackwards = possibleDirs.filter(d => !(d.x === -ghost.dir.x && d.y === -ghost.dir.y));
-        if (notBackwards.length > 0) possibleDirs = notBackwards;
-
-        if (possibleDirs.length > 0) {
-          let bestDir = possibleDirs[0];
-          let minDistance = Infinity;
+        let chosenDir = possibleDirs[0];
+        if (Math.random() < 0.8) {
+          let minDist = Infinity;
           for (const d of possibleDirs) {
-            const nextGx = ghost.x + d.x;
-            const nextGy = ghost.y + d.y;
-            const dist = Math.abs(nextGx - p.x) + Math.abs(nextGy - p.y);
-            if (dist < minDistance) {
-              minDistance = dist;
-              bestDir = d;
-            }
+            const dist = Math.abs(ghost.x + d.x - p.x) + Math.abs(ghost.y + d.y - p.y);
+            if (dist < minDist) { minDist = dist; chosenDir = d; }
           }
-          if (Math.random() < 0.2) {
-            bestDir = possibleDirs[Math.floor(Math.random() * possibleDirs.length)];
-          }
-
-          ghost.dir = bestDir;
-          ghost.x += ghost.dir.x;
-          ghost.y += ghost.dir.y;
+        } else {
+          chosenDir = possibleDirs[Math.floor(Math.random() * possibleDirs.length)];
         }
-        return ghost;
+        return { ...ghost, dir: chosenDir, x: ghost.x + chosenDir.x, y: ghost.y + chosenDir.y };
       });
-      setGhosts(gs);
+      setGhosts(updatedGhosts);
 
-      // ---- Collision Check ----
-      const collision = gs.some(g => (g.x === p.x && g.y === p.y) ||
-        (g.x === pacmanRef.current.x && g.y === pacmanRef.current.y &&
-          g.x - g.dir.x === p.x && g.y - g.dir.y === p.y));
-      if (collision) {
-        setGameState('GAME_OVER');
-      }
-
+      const collision = updatedGhosts.some(g => g.x === p.x && g.y === p.y);
+      if (collision) setGameState('GAME_OVER');
     };
 
-    const interval = setInterval(tick, speed);
+    const interval = setInterval(tick, DEFAULT_SPEED);
     return () => clearInterval(interval);
-  }, [speed]);
+  }, []);
 
-  // Dynamic Obstacles Logic
   useEffect(() => {
-    if (autoObstacles && gameState === 'PLAYING') {
-      const timer = setInterval(() => {
-        const x = Math.floor(Math.random() * COLS);
-        const y = Math.floor(Math.random() * ROWS);
-        if (grid[y][x] === CELL.PELLET || grid[y][x] === CELL.EMPTY) {
-          // Prevent spawning wall on pacman or ghost
-          if ((pacman.x === x && pacman.y === y) || ghosts.some(g => g.x === x && g.y === y)) return;
-          const newGrid = [...grid.map(row => [...row])];
-          newGrid[y][x] = CELL.WALL;
-          setGrid(newGrid);
-        }
-      }, 2000);
-      return () => clearInterval(timer);
+    if (!autoObstacles || gameState !== 'PLAYING') return;
+    const timer = setInterval(() => {
+      const x = Math.floor(Math.random() * COLS);
+      const y = Math.floor(Math.random() * ROWS);
+      const g = gridRef.current;
+      if (!g[y] || g[y][x] === CELL.WALL) return;
+      const p = pacmanRef.current;
+      const gs = ghostsRef.current;
+      if ((p.x === x && p.y === y) || gs.some(g => g.x === x && g.y === y)) return;
+      const newGrid = g.map(row => [...row]);
+      newGrid[y][x] = CELL.WALL;
+      setGrid(newGrid);
+    }, hazardSpeed);
+    return () => clearInterval(timer);
+  }, [autoObstacles, gameState, hazardSpeed]);
+
+  // =============================================
+  // KEY FIX: visualizePath can run from PLAYING or PATH_PAUSED
+  // It uses a frozen snapshot so the ghost doesn't move between algorithm runs
+  // =============================================
+  const visualizePath = (algo?: string) => {
+    const algoToRun = algo ?? algorithm;
+
+    // Stop any existing animation
+    if (pathIntervalRef.current) {
+      clearInterval(pathIntervalRef.current);
+      pathIntervalRef.current = null;
     }
-  }, [autoObstacles, gameState, grid, pacman, ghosts]);
 
+    // On the FIRST visualization (from PLAYING state), save a frozen snapshot
+    // Subsequent visualizations (from PATH_PAUSED) reuse the same snapshot
+    let snapGrid: GridType;
+    let snapPacman: Entity;
+    let snapGhosts: Entity[];
 
-  // Pathfinding Visualization
-  const visualizePath = () => {
+    if (gameState === 'PATH_PAUSED' && frozenGrid && frozenPacman && frozenGhosts) {
+      // Reuse existing frozen snapshot — ghost stays put!
+      snapGrid = frozenGrid;
+      snapPacman = frozenPacman;
+      snapGhosts = frozenGhosts;
+    } else {
+      // First time: snapshot the current live state and freeze it
+      snapGrid = gridRef.current.map(row => [...row]);
+      snapPacman = { ...pacmanRef.current };
+      snapGhosts = ghostsRef.current.map(g => ({ ...g }));
+      setFrozenGrid(snapGrid);
+      setFrozenPacman(snapPacman);
+      setFrozenGhosts(snapGhosts);
+    }
+
     setGameState('PATH_PAUSED');
     setPath([]);
     setVisited([]);
 
     const startTime = performance.now();
     let result: PathResult;
+    const startObj = { x: snapGhosts[0].x, y: snapGhosts[0].y };
+    const endObj = { x: snapPacman.x, y: snapPacman.y };
 
-    const gridCopy = grid.map(row => [...row]);
-
-    // As per the reference diagrams, Ghost is the Agent (S) and Pac-Man is the Goal (G)
-    const startObj = ghosts[0];
-    const endObj = pacman;
-
-    switch (algorithm) {
-      case "BFS": result = bfs(gridCopy, startObj, endObj); break;
-      case "DFS": result = dfs(gridCopy, startObj, endObj); break;
-      case "A*": result = aStar(gridCopy, startObj, endObj); break;
-      default: result = bfs(gridCopy, startObj, endObj);
+    switch (algoToRun) {
+      case "BFS": result = bfs(snapGrid, startObj, endObj); break;
+      case "DFS": result = dfs(snapGrid, startObj, endObj); break;
+      case "A*": result = aStar(snapGrid, startObj, endObj); break;
+      default: result = bfs(snapGrid, startObj, endObj);
     }
 
     const endTime = performance.now();
-
-    setRunStats({
-      algorithm,
+    const stats = {
+      algorithm: algoToRun,
       stepsTaken: result.path.length,
       nodesVisited: result.visited.length,
-      executionTimeMs: Math.round(endTime - startTime)
-    });
+      executionTimeMs: (endTime - startTime).toFixed(2),
+      success: result.success,
+    };
+    setRunStats(stats);
+    
+    // Add to history (keep last 5) — store full path+visited for replay
+    const historyEntry = { ...stats, path: result.path, visited: result.visited };
+    setRunHistory(prev => [historyEntry, ...prev].slice(0, 5));
 
-    visitedQueue.current = [...result.visited];
-    pathQueue.current = [...result.path];
-
-    animatePath();
-  };
-
-  const animatePath = () => {
-    if (pathIntervalRef.current) clearInterval(pathIntervalRef.current);
+    visitedQueueRef.current = [...result.visited];
+    pathQueueRef.current = [...result.path];
 
     pathIntervalRef.current = setInterval(() => {
-      if (visitedQueue.current.length > 0) {
-        const next = visitedQueue.current.shift()!;
+      if (visitedQueueRef.current.length > 0) {
+        const next = visitedQueueRef.current.shift()!;
         setVisited(prev => [...prev, next]);
-      } else if (pathQueue.current.length > 0) {
-        const next = pathQueue.current.shift()!;
+      } else if (pathQueueRef.current.length > 0) {
+        const next = pathQueueRef.current.shift()!;
         setPath(prev => [...prev, next]);
       } else {
-        if (pathIntervalRef.current) clearInterval(pathIntervalRef.current);
-        const success = pathQueue.current.length > 0 || path.length > 0;
+        if (pathIntervalRef.current) {
+          clearInterval(pathIntervalRef.current);
+          pathIntervalRef.current = null;
+        }
         createRun.mutate({
-          algorithm,
-          stepsTaken: runStats.stepsTaken,
-          nodesVisited: runStats.nodesVisited,
-          executionTimeMs: runStats.executionTimeMs,
-          success
+          algorithm: stats.algorithm,
+          stepsTaken: stats.stepsTaken,
+          nodesVisited: stats.nodesVisited,
+          executionTimeMs: parseFloat(stats.executionTimeMs),
+          success: result.success,
         });
       }
-    }, ANIMATION_SPEED);
+    }, animationSpeed);
   };
 
   const resumeGame = () => {
@@ -7646,64 +11274,136 @@ export default function Visualizer() {
       clearInterval(pathIntervalRef.current);
       pathIntervalRef.current = null;
     }
+    // Restore live positions from frozen snapshot before resuming
+    if (frozenPacman) setPacman(frozenPacman);
+    if (frozenGhosts) setGhosts(frozenGhosts);
+    if (frozenGrid) setGrid(frozenGrid);
     setPath([]);
     setVisited([]);
+    setFrozenPacman(null);
+    setFrozenGhosts(null);
+    setFrozenGrid(null);
+    visitedQueueRef.current = [];
+    pathQueueRef.current = [];
     setGameState('PLAYING');
   };
 
-  // Maps / Saving
+  // Instantly show a previously computed result from the session log
+  const restoreRun = (historyEntry: any) => {
+    // Stop any running animation
+    if (pathIntervalRef.current) {
+      clearInterval(pathIntervalRef.current);
+      pathIntervalRef.current = null;
+    }
+    visitedQueueRef.current = [];
+    pathQueueRef.current = [];
+
+    const savedPath: Point[] = historyEntry.path ?? [];
+    const savedVisited: Point[] = historyEntry.visited ?? [];
+    const { path: _p, visited: _v, ...stats } = historyEntry;
+
+    // First batch: clear and update stats/gameState
+    setPath([]);
+    setVisited([]);
+    setRunStats(stats);
+    setGameState('PATH_PAUSED');
+
+    // Second batch (next frame): load the full path+visited
+    // Separate setTimeout ensures the clear render finishes before loading
+    setTimeout(() => {
+      setVisited([...savedVisited]);
+      setPath([...savedPath]);
+    }, 20);
+  };
+
   const handleSaveMaze = () => {
-    if (!mazeName) return;
-    createMaze.mutate({
-      name: mazeName,
-      // For saving, we strip out pellets and keep walls
-      gridData: grid.map(row => row.map(c => c === CELL.WALL ? CELL.WALL : CELL.EMPTY))
-    }, {
-      onSuccess: () => setIsSaveDialogOpen(false)
-    });
+    if (!mazeName.trim()) return;
+    createMaze.mutate(
+      {
+        name: mazeName.trim(),
+        gridData: grid.map(row => row.map(c => (c === CELL.WALL ? CELL.WALL : CELL.EMPTY))),
+      },
+      { onSuccess: () => { setIsSaveDialogOpen(false); setMazeName(""); } }
+    );
   };
 
   const loadMaze = (mazeId: string) => {
     const maze = savedMazes?.find(m => m.id.toString() === mazeId);
-    if (maze) {
-      const loadedGrid = maze.gridData as GridType;
-      // Repopulate pellets
-      const newGrid = loadedGrid.map(row => row.map(c => c === CELL.WALL ? CELL.WALL : CELL.PELLET));
-      newGrid[1][1] = CELL.EMPTY;
-      newGrid[ROWS - 2][COLS - 2] = CELL.EMPTY;
+    if (!maze) return;
+    const loadedGrid = maze.gridData as GridType;
 
-      setGrid(newGrid);
-      setPacman({ x: 1, y: 1, dir: { x: 1, y: 0 }, nextDir: { x: 1, y: 0 } });
-      setGhosts([{ x: COLS - 2, y: ROWS - 2, dir: { x: -1, y: 0 }, color: '#ef4444' }]);
-      setScore(0);
-      setPath([]);
-      setVisited([]);
-      setGameState('READY');
-    }
+    // Normalize to full ROWS × COLS — pad smaller saved maps with PELLET cells
+    const fullGrid: GridType = Array.from({ length: ROWS }, (_, y) =>
+      Array.from({ length: COLS }, (_, x) => {
+        const row = loadedGrid[y];
+        if (!row) return CELL.PELLET;
+        const cell = row[x];
+        if (cell === undefined) return CELL.PELLET;
+        return cell === CELL.WALL ? CELL.WALL : CELL.PELLET;
+      })
+    );
+
+    // Place spawn and goal within the full grid
+    if (fullGrid[1]) fullGrid[1][1] = CELL.EMPTY;
+    if (fullGrid[ROWS - 2]) fullGrid[ROWS - 2][COLS - 2] = CELL.EMPTY;
+
+    setGrid(fullGrid);
+    setPacman({ x: 1, y: 1, dir: { x: 1, y: 0 }, nextDir: { x: 1, y: 0 } });
+    setGhosts([{ x: COLS - 2, y: ROWS - 2, dir: { x: -1, y: 0 }, color: '#ef4444' }]);
+    setScore(0);
+    setPath([]);
+    setVisited([]);
+    setRunStats({ stepsTaken: 0, nodesVisited: 0, executionTimeMs: "0", algorithm: "", success: true });
+    setRunHistory([]);
+    setGameState('READY');
+    if (pathIntervalRef.current) clearInterval(pathIntervalRef.current);
+    setFrozenPacman(null);
+    setFrozenGhosts(null);
+    setFrozenGrid(null);
   };
 
+  const displayPacman = frozenPacman ?? pacman;
+  const displayGhosts = frozenGhosts ?? ghosts;
+
+  const statusColor = {
+    READY: "text-blue-400",
+    PLAYING: "text-green-400",
+    GAME_OVER: "text-red-500",
+    PATH_PAUSED: "text-yellow-400",
+  }[gameState];
+
+  const statusLabel = {
+    READY: "READY",
+    PLAYING: "PLAYING",
+    GAME_OVER: "GAME OVER",
+    PATH_PAUSED: "VISUALIZING",
+  }[gameState];
 
   return (
-    <div className="min-h-screen p-4 md:p-8 flex flex-col gap-6 max-w-7xl mx-auto">
+    <div className="min-h-screen p-3 md:p-5 flex flex-col gap-4 max-w-[1600px] mx-auto">
       <div className="crt-overlay" />
 
       {/* HEADER */}
-      <header className="flex flex-col md:flex-row justify-between items-center gap-4 mb-4">
+      <header className="flex flex-col md:flex-row justify-between items-center gap-3">
         <div>
-          <h1 className="text-3xl md:text-5xl text-primary glow-text mb-2 animate-pulse">
+          <h1 className="text-3xl md:text-5xl text-primary glow-text mb-1 animate-pulse">
             PAC-FINDER
           </h1>
-          <p className="font-mono text-muted-foreground text-sm uppercase tracking-widest flex items-center gap-4">
-            <span>SCORE: <span className="text-white font-bold">{score}</span></span>
-            <span>STATUS: <span className="text-yellow-400 font-bold">{gameState}</span></span>
+          <p className="font-mono text-muted-foreground text-xs uppercase tracking-widest flex items-center gap-6">
+            <span>SCORE: <span className="text-white font-bold text-sm">{score}</span></span>
+            <span>STATUS: <span className={cn("font-bold text-sm", statusColor)}>{statusLabel}</span></span>
+            {gameState === 'PATH_PAUSED' && (
+              <span className="text-muted-foreground">
+                ALGO: <span className="text-primary font-bold">{runStats.algorithm || algorithm}</span>
+              </span>
+            )}
           </p>
         </div>
 
-        <div className="flex gap-4">
-          {/* Load Maze Dropdown */}
+        <div className="flex gap-3 items-center">
           <Select onValueChange={loadMaze}>
-            <SelectTrigger className="w-[180px] bg-black border-primary text-primary font-mono h-10">
-              <SelectValue placeholder="LOAD DATA..." />
+            <SelectTrigger className="w-[160px] bg-black border-primary text-primary font-mono text-xs h-9">
+              <SelectValue placeholder="LOAD MAP..." />
             </SelectTrigger>
             <SelectContent className="bg-black border-primary text-primary font-mono">
               {savedMazes?.map(maze => (
@@ -7712,11 +11412,10 @@ export default function Visualizer() {
             </SelectContent>
           </Select>
 
-          {/* Save Maze Dialog */}
           <Dialog open={isSaveDialogOpen} onOpenChange={setIsSaveDialogOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline" className="btn-arcade bg-black text-secondary border-secondary hover:bg-secondary/20 h-10">
-                <Save className="mr-2 w-4 h-4" /> SAVE MAP
+              <Button variant="outline" className="bg-black text-secondary border-secondary hover:bg-secondary/20 h-9 font-mono text-xs">
+                <Save className="mr-2 w-3 h-3" /> SAVE MAP
               </Button>
             </DialogTrigger>
             <DialogContent className="bg-black border-2 border-primary text-primary font-mono">
@@ -7727,7 +11426,8 @@ export default function Visualizer() {
                 placeholder="ENTER MAZE NAME..."
                 className="bg-gray-900 border-primary text-white"
                 value={mazeName}
-                onChange={(e) => setMazeName(e.target.value)}
+                onChange={e => setMazeName(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleSaveMaze()}
               />
               <Button onClick={handleSaveMaze} className="w-full mt-4 bg-primary text-black hover:bg-primary/80 font-bold">
                 CONFIRM WRITE
@@ -7737,158 +11437,245 @@ export default function Visualizer() {
         </div>
       </header>
 
-      {/* MAIN CONTENT GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
+      {/* MAIN LAYOUT */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
 
-        {/* LEFT CONTROL PANEL */}
-        <div className="lg:col-span-3 space-y-6">
-          <ArcadeCard title="CONTROLS" borderColor="primary">
-            <div className="space-y-6 font-mono text-sm">
-
-              <div className="space-y-2">
-                <label className="text-xs text-muted-foreground">ALGORITHM SELECT</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {["BFS", "DFS", "A*"].map(algo => (
-                    <button
-                      key={algo}
-                      onClick={() => setAlgorithm(algo)}
-                      className={cn(
-                        "px-2 py-2 text-xs border transition-all hover:bg-primary/20",
-                        algorithm === algo
-                          ? "bg-primary text-black border-primary font-bold shadow-[0_0_10px_yellow]"
-                          : "bg-transparent text-primary border-primary/50"
-                      )}
-                    >
-                      {algo}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2 hidden">
-                <label className="text-xs text-muted-foreground flex justify-between">
-                  <span>SPEED CYCLE</span>
-                  <span>{speed}ms</span>
-                </label>
-                <Slider
-                  value={[1000 - speed]}
-                  min={50} max={900} step={50}
-                  onValueChange={(val) => setSpeed(1000 - val[0])}
-                  className="py-4"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs text-muted-foreground">HAZARDS</label>
+        {/* LEFT PANEL */}
+        <div className="lg:col-span-2 space-y-4">
+          <ArcadeCard title="ALGORITHM" borderColor="primary">
+            <div className="space-y-2 font-mono text-sm">
+              {["BFS", "DFS", "A*"].map(algo => (
                 <button
-                  onClick={() => setAutoObstacles(!autoObstacles)}
+                  key={algo}
+                  onClick={() => {
+                    setAlgorithm(algo);
+                    // User must click VISUALIZE / RE-RUN button to trigger — avoids double-compute
+                  }}
                   className={cn(
-                    "w-full flex items-center justify-center gap-2 px-4 py-2 border text-xs",
-                    autoObstacles
-                      ? "border-accent text-accent bg-accent/10 shadow-[0_0_5px_red] animate-pulse"
-                      : "border-gray-700 text-gray-500 hover:border-gray-500"
+                    "w-full flex items-center justify-between px-3 py-2.5 text-xs border transition-all duration-150",
+                    algorithm === algo
+                      ? "bg-primary text-black border-primary font-bold shadow-[0_0_12px_yellow]"
+                      : "bg-transparent text-primary border-primary/40 hover:border-primary hover:bg-primary/10"
                   )}
                 >
-                  <Zap className="w-3 h-3" />
-                  {autoObstacles ? "DYNAMIC OBSTACLES ACTIVE" : "ENABLE DYNAMIC HAZARDS"}
+                  <span>{algo}</span>
+                  {algorithm === algo && <ChevronRight className="w-3 h-3" />}
                 </button>
+              ))}
+              <div className="mt-2 p-2 border border-primary/20 rounded text-[10px] text-muted-foreground">
+                {algorithm === "BFS" && "Explores all directions equally. Guarantees shortest path."}
+                {algorithm === "DFS" && "Dives deep first. Not guaranteed shortest path."}
+                {algorithm === "A*" && "Uses heuristic to aim for goal. Fastest and optimal."}
               </div>
-
-              <div className="p-4 border border-blue-800 bg-blue-900/10 text-xs text-blue-300 rounded">
-                <span className="text-white font-bold block mb-2">HOW TO PLAY:</span>
-                Use <span className="text-yellow-400 font-bold">ARROW KEYS</span> to guide Pac-Man. Eat all dots and avoid the ghost! Build walls by clicking empty cells.
-              </div>
-
             </div>
           </ArcadeCard>
 
-          <ArcadeCard title="ACTIONS" borderColor="primary">
-            <div className="grid grid-cols-2 gap-3">
-              <Button
-                disabled={gameState !== 'READY' && gameState !== 'GAME_OVER'}
-                onClick={() => gameState === 'GAME_OVER' ? resetGame(true) : setGameState('PLAYING')}
-                className="col-span-1 bg-green-600 hover:bg-green-500 text-white font-mono border-2 border-green-400 h-12 shadow-[0_0_10px_green] disabled:opacity-30 disabled:shadow-none"
-              >
-                <Play className="mr-2 w-4 h-4" /> READY
-              </Button>
-
-              <Button
-                disabled={gameState !== 'PATH_PAUSED'}
-                onClick={resumeGame}
-                className="col-span-1 bg-blue-600 hover:bg-blue-500 text-white font-mono border-2 border-blue-400 h-12 shadow-[0_0_10px_blue] disabled:opacity-30 disabled:shadow-none"
-              >
-                <Play className="mr-2 w-4 h-4" /> RESUME
-              </Button>
-
-              <Button
-                disabled={gameState !== 'PLAYING'}
-                onClick={visualizePath}
-                className="col-span-2 bg-yellow-600 hover:bg-yellow-500 text-black font-mono font-bold border-2 border-yellow-400 h-12 shadow-[0_0_10px_yellow] disabled:opacity-30 disabled:shadow-none"
-              >
-                <Eye className="mr-2 w-4 h-4" /> VISUALIZE PATH
-              </Button>
+          <ArcadeCard title="SETTINGS" borderColor="primary">
+            <div className="space-y-4 pt-2">
+              <div className="flex justify-between items-center text-xs font-bold text-primary mb-2">
+                <span>ANIM SPEED</span>
+                <span>{animationSpeed}ms</span>
+              </div>
+              <input
+                type="range"
+                min="10"
+                max="100"
+                step="10"
+                value={animationSpeed}
+                onChange={(e) => setAnimationSpeed(Number(e.target.value))}
+                className="w-full accent-primary"
+              />
 
               <Button
                 variant="outline"
-                onClick={() => resetGame(false)}
-                className="border-red-600 text-red-500 hover:bg-red-900/20"
+                size="sm"
+                onClick={() => setAutoObstacles(!autoObstacles)}
+                className={cn(
+                  "w-full text-xs transition-colors",
+                  autoObstacles ? "bg-red-900/50 text-red-400 border-red-500/50" : "text-muted-foreground"
+                )}
               >
-                <RotateCcw className="mr-2 w-4 h-4" /> RESTART
+                <Zap className="w-3 h-3 mr-2" />
+                HAZARDS {autoObstacles ? 'ON' : 'OFF'}
               </Button>
 
-              <Button
-                variant="outline"
-                onClick={() => {
-                  const newGrid = [...grid.map(row => [...row])];
-                  newGrid.forEach((row, y) => row.forEach((_, x) => {
-                    // Don't noise the spawns or path
-                    if (Math.random() > 0.8 && newGrid[y][x] === CELL.PELLET) {
-                      newGrid[y][x] = CELL.WALL;
-                    }
-                  }));
-                  setGrid([...newGrid]);
-                }}
-                className="border-purple-600 text-purple-500 hover:bg-purple-900/20"
-              >
-                <Shuffle className="mr-2 w-4 h-4" /> NOISE
-              </Button>
+              {autoObstacles && (
+                <div className="pt-2 animate-in fade-in slide-in-from-top-1">
+                  <div className="flex justify-between items-center text-[10px] uppercase font-bold text-red-400 mb-2">
+                    <span>SPAWN RATE</span>
+                    <span>{(hazardSpeed / 1000).toFixed(1)}s</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="500"
+                    max="5000"
+                    step="500"
+                    value={5500 - hazardSpeed} // Invert slider visually: right = faster (lower interval)
+                    onChange={(e) => setHazardSpeed(5500 - Number(e.target.value))}
+                    className="w-full accent-red-500"
+                  />
+                  <div className="flex justify-between mt-1 text-[8px] text-muted-foreground">
+                    <span>SLOW</span>
+                    <span>FAST</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </ArcadeCard>
+
+          <ArcadeCard title="LEGEND" borderColor="primary">
+            <div className="space-y-2 font-mono text-[10px] text-muted-foreground">
+              <div className="flex items-center gap-2"><Ghost className="w-3 h-3 text-red-500" /> GHOST (start)</div>
+              <div className="flex items-center gap-2"><div className="w-3 h-3 bg-yellow-400 rounded-full shadow-[0_0_4px_yellow]" /> PACMAN (goal)</div>
+              <div className="flex items-center gap-2"><div className="w-3 h-3 border border-blue-500 bg-blue-900" /> WALL</div>
+              <div className="flex items-center gap-2"><div className="w-2 h-2 bg-yellow-200 rounded-full" /> PELLET</div>
+              <div className="flex items-center gap-2"><div className="w-2 h-2 bg-cyan-400 rounded-full" /> VISITED</div>
+              <div className="flex items-center gap-2"><div className="w-3 h-3 bg-green-400 rounded-full shadow-[0_0_4px_green]" /> PATH</div>
             </div>
           </ArcadeCard>
         </div>
 
         {/* CENTER GRID */}
-        <div className="lg:col-span-6 flex flex-col items-center justify-center min-h-[400px] select-none relative">
+        <div className="lg:col-span-8 flex flex-col items-center justify-center select-none relative">
           {gameState === 'GAME_OVER' && (
-            <div className="absolute inset-0 z-50 pointer-events-none flex items-center justify-center bg-black/40 backdrop-blur-[2px] rounded-lg">
-              <h2 className="text-3xl font-extrabold text-red-500 glow-text font-['Press_Start_2P'] drop-shadow-[0_0_20px_black] animate-pulse">GAME OVER</h2>
+            <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm rounded-lg">
+              <div className="border-2 border-red-500 bg-black/90 p-8 rounded-lg max-w-sm w-full mx-4 shadow-[0_0_40px_red] text-center font-mono">
+                <h2 className="text-3xl font-extrabold text-red-500 font-['Press_Start_2P'] drop-shadow-[0_0_20px_red] animate-pulse mb-1">
+                  GAME OVER
+                </h2>
+                <p className="text-red-400/60 text-[10px] tracking-widest mb-6">THE GHOST GOT YOU</p>
+
+                <div className="border border-yellow-600/40 bg-yellow-900/10 rounded p-3 mb-4">
+                  <div className="text-xs text-muted-foreground mb-1">FINAL SCORE</div>
+                  <div className="text-4xl font-bold text-yellow-400 glow-text">{score}</div>
+                </div>
+
+                {runStats.algorithm && (
+                  <div className="border border-primary/30 bg-primary/5 rounded p-3 mb-5 text-left space-y-2">
+                    <div className="text-[10px] text-muted-foreground tracking-widest mb-2">LAST PATHFINDING RUN</div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">ALGORITHM</span>
+                      <span className="text-primary font-bold">{runStats.algorithm}</span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">PATH LENGTH</span>
+                      <span className="text-green-400 font-bold">{runStats.stepsTaken} steps</span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">NODES VISITED</span>
+                      <span className="text-cyan-400 font-bold">{runStats.nodesVisited}</span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">TIME</span>
+                      <span className="text-purple-400 font-bold">{runStats.executionTimeMs}ms</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <button
+                    onClick={() => resetGame(true)}
+                    className="w-full py-3 text-xs font-bold tracking-widest border-2 border-green-400 bg-green-700 hover:bg-green-500 text-white transition-all shadow-[0_0_12px_#16a34a] hover:shadow-[0_0_20px_#22c55e]"
+                  >
+                    ↺ RESTART (KEEP WALLS)
+                  </button>
+                  <button
+                    onClick={() => resetGame(false)}
+                    className="w-full py-2 text-xs tracking-widest border border-gray-600 text-gray-400 hover:border-gray-400 hover:text-white transition-all"
+                  >
+                    FRESH START
+                  </button>
+                </div>
+              </div>
             </div>
           )}
+
+          {/* Algorithm switching hint when in PATH_PAUSED */}
+          {gameState === 'PATH_PAUSED' && (
+            <div className="mb-2 text-xs font-mono text-yellow-400/80 animate-pulse text-center">
+              ↑ Click any algorithm button to compare — positions are frozen! ↑
+            </div>
+          )}
+
           <Grid
             grid={grid}
             path={path}
             visited={visited}
             onCellClick={handleCellClick}
-            isRunning={gameState === 'PATH_PAUSED'}
-            pacmanPos={pacman}
-            ghostsPos={ghosts}
+            isRunning={gameState === 'PLAYING' || gameState === 'PATH_PAUSED'}
+            pacmanPos={displayPacman}
+            ghostsPos={displayGhosts}
+            algorithm={runStats.algorithm || algorithm}
           />
-          <div className="mt-6 flex gap-8 text-xs font-mono text-muted-foreground">
-            <div className="flex items-center gap-2"><Ghost className="w-3 h-3 text-red-500" /> GHOST</div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 bg-yellow-400 rounded-full" style={{ clipPath: 'polygon(100% 74%, 44% 48%, 100% 21%, 100% 0, 0 0, 0 100%, 100% 100%)' }}></div> PAC-MAN
-            </div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 border border-blue-500 bg-blue-900" /> WALL</div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-yellow-200 rounded-full shadow-[0_0_4px_white]" /> PELLET</div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-green-500 rounded-full" /> PATH</div>
+
+          {/* Action Buttons Below Grid */}
+          <div className="mt-4 flex gap-3 flex-wrap justify-center">
+            <Button
+              disabled={gameState === 'PLAYING' || gameState === 'PATH_PAUSED'}
+              onClick={() => gameState === 'GAME_OVER' ? resetGame(true) : setGameState('PLAYING')}
+              className="font-mono border-2 h-10 px-5 text-xs tracking-widest bg-green-700 hover:bg-green-500 text-white border-green-400 shadow-[0_0_10px_#16a34a] disabled:opacity-30 disabled:shadow-none"
+            >
+              <Play className="mr-2 w-4 h-4" />
+              {gameState === 'GAME_OVER' ? 'RESTART GAME' : 'START GAME'}
+            </Button>
+
+            <Button
+              disabled={gameState !== 'PLAYING' && gameState !== 'READY' && gameState !== 'PATH_PAUSED'}
+              onClick={() => visualizePath(algorithm)}
+              className="font-mono border-2 h-10 px-5 text-xs tracking-widest font-bold bg-yellow-600 hover:bg-yellow-400 text-black border-yellow-400 shadow-[0_0_12px_#ca8a04] disabled:opacity-30 disabled:shadow-none"
+            >
+              <Eye className="mr-2 w-4 h-4" />
+              {gameState === 'PATH_PAUSED' ? `RE-RUN ${algorithm}` : `VISUALIZE ${algorithm}`}
+            </Button>
+
+            <Button
+              disabled={gameState !== 'PATH_PAUSED'}
+              onClick={resumeGame}
+              className="font-mono border-2 h-10 px-5 text-xs tracking-widest bg-blue-700 hover:bg-blue-500 text-white border-blue-400 shadow-[0_0_10px_#2563eb] disabled:opacity-30 disabled:shadow-none"
+            >
+              <Play className="mr-2 w-4 h-4" /> RESUME GAME
+            </Button>
+
+            <Button
+              variant="outline"
+              onClick={() => resetGame(false)}
+              className="border-red-600 text-red-400 hover:bg-red-900/20 font-mono text-xs h-10"
+            >
+              <RotateCcw className="mr-1 w-3 h-3" /> RESET
+            </Button>
+
+            <Button
+              variant="outline"
+              disabled={gameState !== 'READY'}
+              onClick={() => {
+                const newGrid = grid.map(row => [...row]);
+                newGrid.forEach((row, y) => row.forEach((_, x) => {
+                  if (
+                    Math.random() > 0.8 &&
+                    newGrid[y][x] === CELL.PELLET &&
+                    !(x === pacman.x && y === pacman.y) &&
+                    !ghosts.some(g => g.x === x && g.y === y)
+                  ) newGrid[y][x] = CELL.WALL;
+                }));
+                setGrid(newGrid);
+              }}
+              className="border-purple-600 text-purple-400 hover:bg-purple-900/20 font-mono text-xs h-10 disabled:opacity-30"
+            >
+              <Shuffle className="mr-1 w-3 h-3" /> RANDOM WALLS
+            </Button>
+          </div>
+
+          <div className="mt-3 p-2 border border-blue-800/50 bg-blue-900/10 text-[10px] font-mono text-blue-300 rounded text-center">
+            <span className="text-white font-bold">HOW TO PLAY: </span>
+            <span className="text-yellow-400">ARROW KEYS</span> to move Pac-Man •{" "}
+            <span className="text-green-400">Click cells</span> in READY/VISUALIZING mode to build walls •{" "}
+            Switch algorithms <span className="text-yellow-400">freely</span> while visualizing!
           </div>
         </div>
 
         {/* RIGHT STATS */}
-        <div className="lg:col-span-3">
-          <StatsDisplay
-            currentRun={runStats}
-            status={gameState === 'PATH_PAUSED' ? 'SEARCHING PATH...' : gameState === 'PLAYING' ? 'GAME ACTIVE' : gameState}
-          />
+        <div className="lg:col-span-2">
+          <StatsDisplay currentRun={runStats} history={runHistory} status={statusLabel} onSelectRun={restoreRun} />
         </div>
 
       </div>

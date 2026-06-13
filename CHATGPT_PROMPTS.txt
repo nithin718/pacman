@@ -1,0 +1,35 @@
+# INSTRUCTIONS FOR YOUR PPT GENERATION IN CHATGPT
+
+Follow these steps with the attached 'pacman-path-finder-full-code.txt' file to create a professional presentation.
+
+---
+
+### PROMPT 1: CODEBASE ANALYSIS (Start here)
+"I am uploading my full codebase for a Pacman-themed pathfinding visualizer. Please analyze this code and acknowledge you understand the core logic, specifically focusing on the implementation of BFS, DFS, and A-Star algorithms as well as the 'Frozen Snapshot' comparison system."
+
+---
+
+### PROMPT 2: PPT STRUCTURE GENERATION
+"Based on the codebase analysis, create a 7-slide PowerPoint presentation outline. For each slide, provide:
+1. A Title.
+2. 3-4 Bullet points explaining the technical concept.
+3. A 'Speaker Note' that explains the logic for a live audience.
+
+Slides should cover:
+- Slide 1: Project Vision (Pac-Finder)
+- Slide 2: The Pathfinding Problem (Why do we need algorithms?)
+- Slide 3: BFS & DFS (Uninformed Search)
+- Slide 4: A-Star & Heuristics (Informed/Optimized Search)
+- Slide 5: The 'Frozen Snapshot' Feature (Comparing algorithms in real-time)
+- Slide 6: Visual Design & Arcade UX (Retro CRT aesthetics)
+- Slide 7: Conclusion & Future Scope"
+
+---
+
+### PROMPT 3: TECHNICAL DEEP DIVE (Optional but recommended)
+"Using the code in 'lib/pathfinding.ts', explain exactly how the A-Star priority queue differs from the BFS queue in terms of performance and result accuracy. Give me a simple explanation I can use on an 'Advanced Technical' slide."
+
+---
+
+### PROMPT 4: SCRIPT GENERATION
+"Generate a 5-minute presentation script based on these slides. Make it sound professional yet enthusiastic, like a developer explaining their passion project."
